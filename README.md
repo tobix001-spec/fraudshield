@@ -5,7 +5,7 @@
 ![Python](https://img.shields.io/badge/python-3.11%20%7C%203.12%20%7C%203.13-blue)
 ![Coverage](https://img.shields.io/badge/coverage-87%25-brightgreen)
 ![mypy](https://img.shields.io/badge/mypy-strict%20clean-blue)
-<!-- add a LICENSE file and a license badge before publishing -->
+![License: MIT](https://img.shields.io/badge/license-MIT-green)
 
 FraudShield scores payment transactions for fraud in real time and runs the whole model lifecycle
 around that. Transactions stream through **Kafka** to a **FastAPI** scorer. The scorer computes
