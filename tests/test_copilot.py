@@ -199,7 +199,7 @@ def test_settings_reads_key_alias_and_resolves_provider(monkeypatch: pytest.Monk
     # A key alone never enables Claude: the default is local, auto means local.
     assert not s.claude_enabled
     assert s.resolve_provider(None) == "local" and s.resolve_provider("auto") == "local"
-    assert s.copilot_claude_model == "claude-haiku-5-5" and s.copilot_max_tokens <= 1024
+    assert s.copilot_claude_model == "claude-haiku-5-5" and s.copilot_max_tokens <= 2048
     assert s.copilot_max_usd_per_day == 0.50 and s.copilot_max_tool_turns <= 6
     assert s.max_retries_for("claude") == 1
     assert "sk-test" not in repr(s) and "sk-test" not in s.model_dump_json()
@@ -414,7 +414,7 @@ def test_claude_tool_loop_produces_grounded_report(resources, settings, knowledg
 
     first, second = fake.requests
     assert first["model"] == "claude-haiku-5-5"
-    assert first["max_tokens"] == 1024 and first["output_config"]["effort"] == "low"
+    assert first["max_tokens"] == 2048 and first["output_config"]["effort"] == "low"
     assert first["thinking"] == {"type": "disabled"}  # Haiku: no thinking tokens
     assert "betas" not in first and "fallbacks" not in first  # no server fallback on Haiku
     assert first["system"][0]["cache_control"] == {"type": "ephemeral"}

@@ -3,7 +3,7 @@
 * Opt-in only (``FRAUDSHIELD_COPILOT_PROVIDER=claude``). Model from settings, default the
   cheapest current model (``claude-haiku-5-5``); ``output_config.effort`` from settings
   (default low); thinking off for Haiku-class models, the model default otherwise.
-* Cost guards: ``max_tokens`` per request (default 1024), at most ``copilot_max_tool_turns``
+* Cost guards: ``max_tokens`` per request (default 2048), at most ``copilot_max_tool_turns``
   requests per attempt, 1 guardrail retry, and a daily budget (`BudgetGuard`) checked before
   every request; over budget the copilot falls back to local/offline.
 * Structured output: ``output_config.format`` = the report JSON schema, plus ``strict`` tools.

@@ -13,7 +13,8 @@ Every field can be set with an env var or in the repo's ``.env`` file:
     FRAUDSHIELD_COPILOT_MAX_USD_PER_DAY  budget guard for Claude spend (default 0.50 USD/day,
                                       estimated from token usage; over budget -> local/offline)
     FRAUDSHIELD_COPILOT_EFFORT        low | medium | high | xhigh | max (default low)
-    FRAUDSHIELD_COPILOT_MAX_TOKENS    per-request output cap (default 1024)
+    FRAUDSHIELD_COPILOT_MAX_TOKENS    per-request output cap (default 2048; 1024 truncated
+                                      70% of Haiku's structured reports in the 50-case eval)
     FRAUDSHIELD_COPILOT_JUDGE_PROVIDER  local | claude (LLM-as-judge in evals; default local)
     FRAUDSHIELD_LOCAL_MODEL           Ollama model for the local provider (default qwen3:8b)
     FRAUDSHIELD_OLLAMA_URL            default http://127.0.0.1:11434
@@ -55,7 +56,7 @@ class CopilotSettings(BaseSettings):
     # auto: thinking off for Haiku-class models (cheaper, fits the output cap), the model's
     # default (adaptive) for models that cannot disable it (Opus 5.5, Sonnet 5.5, Fable).
     copilot_thinking: Literal["auto", "adaptive", "disabled"] = "auto"
-    copilot_max_tokens: int = Field(default=1024, ge=256, le=4096)
+    copilot_max_tokens: int = Field(default=2048, ge=256, le=4096)
     copilot_claude_max_retries: int = Field(default=1, ge=0, le=1)
     copilot_max_usd_per_day: float = Field(default=0.50, ge=0.0)
     copilot_spend_path: Path = PROJECT_ROOT / "data" / "copilot" / "spend.jsonl"

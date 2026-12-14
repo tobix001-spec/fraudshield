@@ -247,7 +247,7 @@ def test_claude_provider_through_the_api(
         report = body["report"]
         assert report["produced_by"] == "claude" and report["model"] == "claude-haiku-5-5"
         assert report["usage"]["input_tokens"] == 100 and report["cost_usd"] > 0
-        assert all(r["max_tokens"] <= 1024 for r in requests)
+        assert all(r["max_tokens"] <= 2048 for r in requests)
         assert "fraudshield_copilot_tokens_total" in client.get("/metrics").text
 
 
