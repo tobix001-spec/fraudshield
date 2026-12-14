@@ -1,0 +1,8 @@
+# BuildKit picks this up automatically for Dockerfile.worker (context = repo root).
+# Allow-list: the worker image only needs the package source and metadata.
+*
+!pyproject.toml
+!README.md
+!src/
+src/**/__pycache__
+src/*.egg-info

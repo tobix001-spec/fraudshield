@@ -1,0 +1,26 @@
+# FraudShield streaming worker image (Kafka producer + scoring consumer).
+# Build context = repo root:  docker build -f infra/docker/Dockerfile.worker -t fraudshield-worker .
+# Lightweight on purpose: core deps + the `streaming` extra only (no ML / serving stack).
+
+FROM python:3.11-slim AS builder
+ENV PIP_NO_CACHE_DIR=1 PIP_DISABLE_PIP_VERSION_CHECK=1
+WORKDIR /build
+RUN python -m venv /opt/venv
+ENV PATH="/opt/venv/bin:$PATH"
+COPY pyproject.toml README.md ./
+COPY src ./src
+RUN pip install ".[streaming]"
+
+FROM python:3.11-slim
+ENV PYTHONUNBUFFERED=1 \
+    PYTHONDONTWRITEBYTECODE=1 \
+    PATH="/opt/venv/bin:$PATH" \
+    FRAUDSHIELD_KAFKA_BOOTSTRAP_SERVERS=kafka:29092 \
+    FRAUDSHIELD_API_URL=http://api:8000
+RUN useradd --create-home --uid 10001 app
+COPY --from=builder /opt/venv /opt/venv
+WORKDIR /app
+RUN mkdir -p /app/data && chown app:app /app/data
+USER app
+# Default role: scoring consumer. The producer overrides the command.
+CMD ["python", "-m", "fraudshield.streaming.consumer"]

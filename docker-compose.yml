@@ -1,0 +1,223 @@
+# FraudShield local stack.
+#   cp .env.example .env        (or: make env / Initialize-Env in scripts/dev.ps1)
+#   docker compose up -d --build
+#   docker compose --profile demo up producer      # stream demo transactions
+#
+# Host ports: api 8000 | kafka 9092 | redis 6379 | mlflow 5000 | prometheus 9090 | grafana 3000
+# In-network: kafka:29092, redis:6379, api:8000, mlflow:5000, prometheus:9090
+
+name: ${COMPOSE_PROJECT_NAME:-fraudshield}
+
+x-worker: &worker
+  image: fraudshield-worker:local
+  build:
+    context: .
+    dockerfile: infra/docker/Dockerfile.worker
+  environment:
+    FRAUDSHIELD_KAFKA_BOOTSTRAP_SERVERS: kafka:29092
+    FRAUDSHIELD_KAFKA_TRANSACTIONS_TOPIC: transactions
+    FRAUDSHIELD_KAFKA_ALERTS_TOPIC: fraud-alerts
+    FRAUDSHIELD_API_URL: http://api:8000
+
+services:
+  kafka:
+    image: ${KAFKA_IMAGE:-apache/kafka:3.9.1}
+    hostname: kafka
+    ports:
+      - "9092:9092"
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_LISTENERS: PLAINTEXT://0.0.0.0:29092,PLAINTEXT_HOST://0.0.0.0:9092,CONTROLLER://0.0.0.0:29093
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:29092,PLAINTEXT_HOST://localhost:9092
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT,PLAINTEXT_HOST:PLAINTEXT,CONTROLLER:PLAINTEXT
+      KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:29093
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "false"
+      KAFKA_NUM_PARTITIONS: 6
+      KAFKA_LOG_DIRS: /var/lib/kafka/data
+      KAFKA_LOG_RETENTION_HOURS: 24
+    volumes:
+      - kafka-data:/var/lib/kafka/data
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/kafka/bin/kafka-broker-api-versions.sh --bootstrap-server localhost:29092 > /dev/null 2>&1"]
+      interval: 10s
+      timeout: 10s
+      retries: 10
+      start_period: 20s
+    restart: unless-stopped
+
+  kafka-init:
+    image: ${KAFKA_IMAGE:-apache/kafka:3.9.1}
+    depends_on:
+      kafka:
+        condition: service_healthy
+    entrypoint: ["/bin/bash", "-c"]
+    command:
+      - |
+        set -euo pipefail
+        BIN=/opt/kafka/bin
+        $$BIN/kafka-topics.sh --bootstrap-server kafka:29092 --create --if-not-exists \
+          --topic transactions --partitions 6 --replication-factor 1
+        $$BIN/kafka-topics.sh --bootstrap-server kafka:29092 --create --if-not-exists \
+          --topic fraud-alerts --partitions 3 --replication-factor 1
+        $$BIN/kafka-topics.sh --bootstrap-server kafka:29092 --describe
+    restart: "no"
+
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--appendonly", "yes", "--maxmemory", "512mb", "--maxmemory-policy", "allkeys-lru"]
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
+  mlflow:
+    image: ${MLFLOW_IMAGE:-ghcr.io/mlflow/mlflow:v3.18.1}
+    command:
+      - mlflow
+      - server
+      - --host=0.0.0.0
+      - --port=5000
+      - --backend-store-uri=sqlite:////mlflow/mlflow.db
+      - --artifacts-destination=/mlflow/artifacts
+      - --serve-artifacts
+      - --allowed-hosts=mlflow,mlflow:5000,localhost,localhost:5000,127.0.0.1,127.0.0.1:5000
+    ports:
+      - "5000:5000"
+    volumes:
+      - mlflow-data:/mlflow
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:5000/health', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+    restart: unless-stopped
+
+  api:
+    image: fraudshield-api:local
+    build:
+      context: .
+      dockerfile: infra/docker/Dockerfile.api
+    ports:
+      - "8000:8000"
+    environment:
+      FRAUDSHIELD_REDIS_URL: redis://redis:6379/0
+      FRAUDSHIELD_MODEL_SOURCE: ${FRAUDSHIELD_MODEL_SOURCE:-local}
+      FRAUDSHIELD_MLFLOW_TRACKING_URI: http://mlflow:5000
+      FRAUDSHIELD_ARTIFACTS_DIR: /app/artifacts
+      FRAUDSHIELD_DATA_DIR: /app/data
+      FRAUDSHIELD_PREDICTION_LOG_PATH: /app/data/predictions.jsonl
+    volumes:
+      - ./artifacts:/app/artifacts:ro
+      - ./data:/app/data
+    depends_on:
+      redis:
+        condition: service_healthy
+      mlflow:
+        condition: service_healthy
+        required: false
+    healthcheck:
+      # liveness; the consumer retries 503s from /predict until /ready (model loaded)
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=2)"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 30s
+    restart: unless-stopped
+
+  consumer:
+    <<: *worker
+    command: ["python", "-m", "fraudshield.streaming.consumer", "--group-id", "fraudshield-scorer"]
+    depends_on:
+      kafka-init:
+        condition: service_completed_successfully
+      api:
+        condition: service_healthy
+    stop_grace_period: 30s
+    restart: unless-stopped
+
+  producer:
+    <<: *worker
+    profiles: ["demo"]
+    command:
+      - python
+      - -m
+      - fraudshield.streaming.producer
+      - --rate=${DEMO_RATE:-50}
+      - --n-users=${DEMO_N_USERS:-500}
+      - --days=${DEMO_DAYS:-7}
+      - --rebase-time
+      - --labels-out=/app/data/stream_labels.csv
+    volumes:
+      - ./data:/app/data
+    depends_on:
+      kafka-init:
+        condition: service_completed_successfully
+    restart: "no"
+
+  prometheus:
+    image: ${PROMETHEUS_IMAGE:-prom/prometheus:v3.5.0}
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.retention.time=7d
+      - --web.enable-lifecycle
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./infra/prometheus:/etc/prometheus:ro
+      - prometheus-data:/prometheus
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:9090/-/ready"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+    depends_on:
+      api:
+        condition: service_started
+    restart: unless-stopped
+
+  grafana:
+    image: ${GRAFANA_IMAGE:-grafana/grafana:12.2.0}
+    ports:
+      - "3000:3000"
+    environment:
+      GF_SECURITY_ADMIN_USER: ${GRAFANA_ADMIN_USER:-admin}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?set GRAFANA_ADMIN_PASSWORD in .env (see .env.example)}
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /var/lib/grafana/dashboards/fraudshield.json
+    volumes:
+      - ./infra/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./infra/grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - grafana-data:/var/lib/grafana
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:3000/api/health > /dev/null"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+    depends_on:
+      prometheus:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  kafka-data:
+  redis-data:
+  mlflow-data:
+  prometheus-data:
+  grafana-data:
