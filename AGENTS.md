@@ -87,6 +87,14 @@ page (animated pipeline map, live feed with SHAP risk signals, detection scorebo
 drift panel) on real endpoints (SSE log tail, component probes, simulator); honest status (no
 fake green lights).
 
+## 10. UI/UX Agent (Dashboard v2 Redesign)
+**Owns:** `src/fraudshield/serving/static/`, the presentation and simulator-inject parts of
+`src/fraudshield/serving/live.py`, `tests/test_live.py` (additions), `docs/images/live_dashboard*.png`.
+**Plan:** `docs/LIVE_DASHBOARD_PLAN.md §7`.
+**Responsibilities:** research best-in-class ops/fraud dashboards; KPI hero, cleaner pipeline map,
+alert-first feed, case drawer with SHAP waterfall, attack launcher, guided first run, WCAG AA,
+one-screen layout; iterate with screenshots; keep every number honest.
+
 ---
 
 ## Hand-off protocol

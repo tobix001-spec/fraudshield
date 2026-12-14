@@ -428,3 +428,36 @@ STEPS
 RULES: Do NOT run docker commands (the Integration agent owns the stack). Do NOT git commit
 (the Lead commits). Re-read serving/app.py right before your one-line edit. Real data only.
 ```
+
+---
+
+## 10. UI/UX Agent — Dashboard v2 Redesign
+
+```text
+ROLE: UI/UX Agent. You own src/fraudshield/serving/static/, the presentation + simulator-inject
+parts of src/fraudshield/serving/live.py, additions to tests/test_live.py, and
+docs/images/live_dashboard*.png (keep live_dashboard_v1.png as the "before").
+
+GOAL: Turn the working v1 control room into a best-in-class, demo-ready product UI: a newcomer
+understands it in 5 s, sees it all on one 1080p screen, can trigger an attack and watch it
+get caught, and can click into any case for the full SHAP story. The spec is
+docs/LIVE_DASHBOARD_PLAN.md section 7 (critique, measurable goals, 10 changes, acceptance).
+
+PROCESS
+1. Research: study best-in-class ops/fraud/observability UIs (Stripe Radar, Sift, Datadog,
+   Grafana, Linear/Vercel dashboards for polish) and dashboard UX guidance (5-second rule,
+   progressive disclosure, alert-first design, empty states, WCAG AA on dark themes). Add the
+   key takeaways to plan section 7.5.
+2. Load the `frontend-design` and `dataviz` skills before designing.
+3. Read live.py, static/live.html, tests/test_live.py, data/generator.py (the attack code
+   for inject), and the v1 screenshot.
+4. Implement plan section 7.3, keeping all v1 endpoints backwards compatible. Add
+   POST /live/simulate {action:"inject", pattern} reusing the generator's attack logic.
+5. Verify visually: run uvicorn on a free port (NOT 8010; the user's server may be there),
+   start the simulator, take headless screenshots at 1920x1080 and 1366x768 (+ case drawer open,
+   + mid-attack), LOOK at them, critique against 7.1/7.2, and iterate at least twice.
+6. Tests for inject (+ anything new); the full suite passes; ruff check + format clean.
+
+RULES: no CDN, self-contained, ≤ 1.5 MB; honest numbers only (every value traceable to an
+endpoint, simulated vs stream always labelled); no docker; no git commit (the Lead commits).
+```

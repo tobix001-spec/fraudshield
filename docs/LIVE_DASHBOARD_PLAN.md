@@ -117,3 +117,43 @@ Data Streams Monitoring docs, Grafana Live docs and community reports on live-pa
 8. **Label every number's source and window.** Each panel names its endpoint and window
    (lifetime vs last 30 s; simulated vs stream); the mode badge says where the traffic comes
    from, avoiding the "live and non-live data mixed" confusion Grafana users report.
+
+## 7. v2 UI/UX redesign plan (user request: "make dashboard better UI and UX")
+
+### 7.1 Critique of v1 (from docs/images/live_dashboard.png)
+| # | Problem | Impact |
+|---|---|---|
+| 1 | No "headline": the key outcome (fraud caught, $ saved, system healthy) is buried in the right column below the fold | A recruiter can't tell in 5 s what this does or how well it works |
+| 2 | In simulator mode 9 of 14 map nodes are grey "not running" boxes at full size | The map reads as "mostly broken"; visual noise outweighs the live path |
+| 3 | The simulator → feature-store curve crosses the retrain node; side-rail edges and labels overlap | Feels cluttered and amateur |
+| 4 | The feed is ~95% identical "0.000 Passed Legit" rows; flagged rows are rare and their risk-signal sub-row gets cut off | The interesting events scroll away and the signal-to-noise ratio is poor |
+| 5 | The page is long (~2 screens); you can't see map + feed + scoreboard together | Bad for screen recording and live demos |
+| 6 | No first-run guidance: a visitor lands on an idle page with small controls | Most visitors won't press "Start simulator" |
+| 7 | You can't *cause* a specific attack and watch it get caught | Misses the most compelling demo moment |
+| 8 | Small grey text on navy has low contrast; status is partly colour-only | Accessibility (WCAG AA) |
+| 9 | No case-level view: one click from a transaction should show the full story (user history, SHAP waterfall, decision) | Weak "analyst workflow" story |
+
+### 7.2 Goals (measurable)
+- **5-second test:** a newcomer can say what the system does and how well it performs within 5 s.
+- **One screen:** at 1920×1080, the KPIs, pipeline map, alert feed and scoreboard are all visible without scrolling; 1366×768 needs at most one scroll; ≥ 1024 px wide has no horizontal scroll.
+- **Demo in one click:** "Run demo" starts traffic and, a few seconds later, an attack you can watch being caught.
+- **WCAG AA** contrast for all text; no colour-only meaning (icons/labels alongside colours); keyboard-navigable drawers; `prefers-reduced-motion` respected.
+- **Still honest:** every number traceable to an endpoint; nothing faked.
+
+### 7.3 Changes
+1. **KPI hero strip** at the top: Fraud caught (recall), Precision, $ saved (net), Alerts/min, p99 latency, System health (n/14 up), each with a 60 s sparkline and its source in a tooltip.
+2. **Pipeline map v2:** the active path is emphasised, and idle components fold into a compact "Not running in this mode (9)" chip row (expandable) instead of full-size boxes. Clean orthogonal edge routing with no crossings, per-edge throughput labels, a smooth packet animation (canvas or SVG with requestAnimationFrame), and a brief pulse on the Decision node when a fraud is flagged.
+3. **Alert-first feed:** a split view with "Alerts & misses" (cards with SHAP reason chips, always visible) as the primary pane, plus a compact "All traffic" ticker (dense one-line rows, or a counter + sparkline). New alerts animate in. Pause on hover.
+4. **Case drawer:** clicking any transaction shows a full explanation, a SHAP waterfall (base value → contributions → final score vs threshold), the user's recent activity (from the feature values: txns in 1h/24h, avg amount, new device/merchant/country), the decision and the ground truth.
+5. **Attack launcher** (simulator mode): buttons "Account takeover", "Card testing", "Stealth" inject that specific attack for a fresh victim right now (backend: extend POST /live/simulate with `{action:"inject", pattern}`, reusing the generator's attack code). The dashboard follows the attack's packets and shows a toast "Caught: card testing on u_000123 in 1.2 ms" or "Missed: stealth…", an honest demo of strengths and weaknesses.
+6. **Guided first run:** an empty state with a single prominent "Run live demo" CTA plus a 3-step dismissible coach-mark tour (map → alerts → scoreboard); a "?" button reopens it.
+7. **Layout:** a 12-column responsive grid sized for one 1080p screen; panels with consistent headers, units and source labels; a tabular-numbers font for metrics; a refined dark palette (neutral graphite base, a single accent, semantic red/amber/green tuned for contrast), 8-px spacing scale, subtle depth instead of heavy borders.
+8. **Model & drift:** a compact model card; the drift gauge becomes a PSI bar per top feature with the threshold line, plus a "retrain recommended" state that links to the retrain flow status.
+9. **Polish:** skeleton loaders, number-roll transitions, a connection state chip, keyboard shortcuts (Space = pause, D = demo, ? = help), light print/screenshot mode optional.
+10. **Performance:** ≤ 60 DOM row updates/s, the feed is virtualised/capped, animations pause in hidden tabs, the page stays self-contained (no CDN) and ≤ 1.5 MB.
+
+### 7.4 Acceptance
+Before/after screenshots at 1920×1080 and 1366×768 (`docs/images/live_dashboard_v1.png` = old,
+`live_dashboard.png` = new, plus `live_dashboard_case.png` with the case drawer open and
+`live_dashboard_attack.png` mid-attack). All /live tests pass, plus new tests for `inject`. ruff clean.
+The agent self-reviews its own screenshots against 7.1/7.2 and iterates at least twice.

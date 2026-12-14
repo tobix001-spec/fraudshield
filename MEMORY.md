@@ -104,8 +104,9 @@ Venv: `.venv\Scripts\python.exe` (Windows). All extras pre-installed. Run tests:
 | 6 | CI/CD, tests, k8s, load test | QA/DevOps Agent | ✅ done |
 | 6b | End-to-end pipeline test (tiny data) + git repo + Docker stack test | Integration Test Agent | ✅ done |
 | 7 | ~~USER CHECKPOINT~~ → user approved; synthetic dataset chosen as default | User | ✅ |
-| 9b | Live "Pipeline Control Room" HTML dashboard (`/live/`) | Live Dashboard Agent | ⏳ |
-| 10 | Project report: PROJECT_SUMMARY.md + Word document | Documentation Agent | ⏳ |
+| 9b | Live "Pipeline Control Room" HTML dashboard (`/live/`) | Live Dashboard Agent | ✅ done |
+| 10 | Project report: PROJECT_SUMMARY.md + Word document | Documentation Agent | ✅ done |
+| 11 | Dashboard v2 UI/UX redesign (plan §7) | UI/UX Agent | ⏳ |
 | 8 | Train, evaluate, record real metrics | ML Agent + User | ✅ done |
 | 9 | End-to-end run, load test, screenshots, README + resume bullets | Lead | ⏳ |
 
@@ -184,6 +185,23 @@ Venv: `.venv\Scripts\python.exe` (Windows). All extras pre-installed. Run tests:
   racy with a concurrent real training run.
 - 2026-12-14 — User asked for a live real-time pipeline visualisation → plan in
   docs/LIVE_DASHBOARD_PLAN.md, Live Dashboard Agent (role 9) launched.
+- 2026-12-14 — Live Dashboard: `/live/` Pipeline Control Room (58 KB self-contained HTML, no CDN):
+  animated pipeline map with real probes (14 components; unreachable = "not running"), SSE feed
+  with TreeSHAP risk signals (incl. explanations for misses), catches/misses scoreboard per fraud
+  pattern, latency + score histogram, model card, drift gauge, in-process simulator, inject-drift
+  toggle. 26 live+api tests pass; screenshot docs/images/live_dashboard.png.
+  Simulator run (real XGBoost v1, synthetic, 12% victim rate): recall 95.2%, precision 100% on
+  1,512 labelled txns; in-API p99 ≈ 2.3 ms. **Stealth fraud mostly missed**: a real model weakness.
+- 2026-12-14 — Lead integration: package-data ships serving/static in the image; compose api gets
+  probe URLs (FRAUDSHIELD_KAFKA_HEALTH_ADDR/MLFLOW_URL/PROMETHEUS_URL/GRAFANA_URL); producer
+  --rebase-time now shifts whole days (it skewed hour_of_day vs training). Full suite green.
+- 2026-12-14 — Documentation: PROJECT_SUMMARY.md, README.md (GitHub-facing), 16-page Word report
+  docs/FraudShield_Project_Report.docx (validated, opened in Word), plots + architecture.png in
+  docs/images/. Commit d88cbf9. Open issue it surfaced: **untuned LightGBM collapsed (test
+  PR-AUC 0.0068)**, cause not investigated (XGBoost won anyway).
+- 2026-12-14 — Lead: GET / now redirects to /live/ (user hit 404 on root); deflaked simulator
+  drift test (hub tails log asynchronously). User asked for a better dashboard UI/UX → v2
+  redesign plan in docs/LIVE_DASHBOARD_PLAN.md §7; UI/UX Agent (role 10) launched.
 - 2026-12-14 — Lead: prompt.md written (best prompt per agent role, incl. lessons learned).
 - 2026-12-14 — User requested an Integration Test Agent (role 7) for full-pipeline + git testing;
   launches after ML, Platform, MLOps agents finish.
