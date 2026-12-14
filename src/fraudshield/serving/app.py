@@ -37,6 +37,7 @@ from fraudshield.features import (
     StateStore,
 )
 from fraudshield.schemas import PredictionLogRecord, PredictionResponse, Transaction
+from fraudshield.serving.live import router as live_router
 from fraudshield.serving.metrics import METRICS_CONTENT_TYPE, ServingMetrics
 from fraudshield.serving.model_loader import ModelNotLoadedError, ModelService
 from fraudshield.serving.prediction_logger import PredictionLogger
@@ -305,6 +306,7 @@ def create_app(
         )
         return {"status": "reloaded", "previous_version": previous, **svc.model.info()}
 
+    app.include_router(live_router)  # /live: Pipeline Control Room dashboard
     return app
 
 

@@ -1,0 +1,918 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FraudShield · Pipeline control room</title>
+<meta name="description" content="Real-time view of the FraudShield fraud-detection pipeline: component health, live scored transactions, model explanations and drift.">
+<style>
+:root {
+  color-scheme: dark;
+  --bg: #0f1b28;
+  --panel: #13283b;
+  --panel-2: #183149;
+  --line: #24405a;
+  --line-soft: #1d364d;
+  --text: #e8eef5;
+  --text-2: #9fb2c6;
+  --text-3: #6f87a0;
+  --legit: #338ced;
+  --legit-soft: #1f4f80;
+  --fraud: #dc3c3d;
+  --fraud-soft: #5a2027;
+  --good: #0aac23;
+  --warn: #fbb315;
+  --serious: #f18a59;
+  --idle: #5b7189;
+  --focus: #9fd0ff;
+  --display: "Bahnschrift", "DIN Alternate", "DIN 2014", "Barlow Semi Condensed", "Roboto Condensed", "Arial Narrow", sans-serif;
+  --body: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, "Helvetica Neue", sans-serif;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.45 var(--body); }
+body { min-height: 100vh; }
+button { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.num { font-family: var(--display); font-variant-numeric: tabular-nums; }
+
+/* ------------------------------------------------------------------ header */
+header.top {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px;
+  padding: 14px 28px; border-bottom: 1px solid var(--line-soft);
+}
+.brand { display: flex; align-items: baseline; gap: 12px; margin-right: auto; }
+.brand h1 {
+  margin: 0; font: 600 26px/1 var(--display); font-stretch: 85%; letter-spacing: .01em;
+}
+.brand h1 b { color: var(--fraud); font-weight: 600; }
+.brand span { color: var(--text-2); font: 400 17px/1 var(--display); font-stretch: 85%; }
+.mode {
+  display: inline-flex; align-items: center; gap: 8px; padding: 5px 12px 5px 10px;
+  border: 1px solid var(--line); border-radius: 999px; font: 500 15px/1 var(--display);
+}
+.mode i { width: 9px; height: 9px; border-radius: 50%; background: var(--idle); }
+.mode[data-mode="live_stack"] i, .mode[data-mode="live_stack+simulator"] i { background: var(--good); box-shadow: 0 0 0 3px #0aac2333; }
+.mode[data-mode="simulator"] i { background: var(--legit); box-shadow: 0 0 0 3px #338ced33; }
+.conn { color: var(--text-2); font-size: 13px; min-width: 170px; }
+.conn.lost { color: var(--fraud); font-weight: 600; }
+.controls { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.btn {
+  border: 1px solid var(--line); background: var(--panel-2); border-radius: 8px;
+  padding: 7px 14px; cursor: pointer; font-weight: 600;
+}
+.btn:hover { border-color: var(--text-3); }
+.btn.primary { background: #e8eef5; color: #0f1b28; border-color: #e8eef5; }
+.btn.primary[aria-pressed="true"] { background: transparent; color: var(--text); border-color: var(--text-2); }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+.seg button { border: 0; background: transparent; padding: 6px 10px; cursor: pointer; color: var(--text-2); }
+.seg button[aria-pressed="true"] { background: var(--panel-2); color: var(--text); }
+.seg-label { color: var(--text-3); font-size: 12px; }
+label.toggle { display: inline-flex; gap: 6px; align-items: center; color: var(--text-2); cursor: pointer; font-size: 13px; }
+
+.banner {
+  display: none; padding: 10px 28px; background: var(--fraud-soft); color: #ffd9d9;
+  border-bottom: 1px solid var(--fraud);
+}
+body.offline .banner { display: block; }
+body.offline main { opacity: .55; filter: grayscale(.6); }
+
+main { padding: 18px 28px 40px; display: grid; gap: 18px; }
+
+/* ------------------------------------------------------------------ map */
+.map-wrap { position: relative; background: var(--panel); border: 1px solid var(--line-soft); border-radius: 14px; padding: 8px 8px 2px; }
+.map-head { display: flex; justify-content: space-between; align-items: baseline; padding: 6px 12px 0; gap: 16px; flex-wrap: wrap; }
+.map-head h2 { margin: 0; font: 500 18px/1.2 var(--display); }
+.map-head p { margin: 0; color: var(--text-3); font-size: 12.5px; }
+.legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: 12.5px; color: var(--text-2); }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+.dot.up { background: var(--good); }
+.dot.idle { background: transparent; border: 2px solid var(--good); }
+.dot.degraded { background: var(--warn); }
+.dot.down { background: var(--fraud); }
+.dot.not_running { background: transparent; border: 2px dashed var(--idle); }
+svg#map { width: 100%; height: auto; display: block; }
+.edge { fill: none; stroke: #2f4d6b; stroke-width: 2; }
+.edge.flow { stroke: #36597c; stroke-width: 2.5; }
+.edge.ctl { stroke-dasharray: 5 5; stroke: #2d4964; }
+.edge-label { fill: var(--text-3); font: 11px var(--body); }
+.group-box { fill: #102233; stroke: #2a4763; stroke-dasharray: 3 4; }
+.group-label { fill: var(--text-2); font: 500 13px var(--display); }
+.node { cursor: pointer; }
+.node rect.box { fill: var(--panel-2); stroke: var(--line); stroke-width: 1.5; transition: stroke .2s; }
+.node:hover rect.box, .node:focus-visible rect.box { stroke: var(--focus); }
+.node:focus { outline: none; }
+.node[data-status="down"] rect.box { stroke: var(--fraud); }
+.node[data-status="degraded"] rect.box { stroke: var(--warn); }
+.node[data-status="not_running"] rect.box { stroke-dasharray: 4 4; fill: #12212f; }
+.node .title { fill: var(--text); font: 600 15px var(--display); }
+.node[data-status="not_running"] .title { fill: var(--text-2); }
+.node .metric { fill: var(--text-2); font: 12.5px var(--display); font-variant-numeric: tabular-nums; }
+.node .light { stroke-width: 2; }
+.node[data-status="up"] .light { fill: var(--good); stroke: var(--good); }
+.node[data-status="idle"] .light { fill: none; stroke: var(--good); }
+.node[data-status="degraded"] .light { fill: var(--warn); stroke: var(--warn); }
+.node[data-status="down"] .light { fill: var(--fraud); stroke: var(--fraud); }
+.node[data-status="not_running"] .light { fill: none; stroke: var(--idle); stroke-dasharray: 2 2; }
+.node[data-status="unknown"] .light { fill: none; stroke: var(--idle); }
+.node.hit rect.box { stroke: var(--fraud); stroke-width: 2.5; }
+.packet { pointer-events: none; }
+
+/* ------------------------------------------------------------------ grid */
+.grid { display: grid; grid-template-columns: minmax(0, 1.65fr) minmax(320px, 1fr); gap: 18px; align-items: start; }
+.col { display: grid; gap: 18px; }
+section.panel { background: var(--panel); border: 1px solid var(--line-soft); border-radius: 14px; padding: 16px 18px; }
+section.panel > header { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-bottom: 10px; flex-wrap: wrap; }
+section.panel h2 { margin: 0; font: 500 18px/1.2 var(--display); }
+.src { color: var(--text-3); font-size: 12px; }
+.empty { color: var(--text-2); padding: 18px 4px; }
+
+/* feed */
+.feed-tools { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.feed-scroll { max-height: 620px; overflow: auto; margin: 0 -18px -16px; border-top: 1px solid var(--line-soft); }
+table.feed { width: 100%; border-collapse: collapse; font-size: 13px; }
+table.feed th { position: sticky; top: 0; background: var(--panel); text-align: left; font-weight: 500; color: var(--text-3); padding: 8px 10px; border-bottom: 1px solid var(--line-soft); z-index: 1; }
+table.feed td { padding: 7px 10px; border-bottom: 1px solid var(--line-soft); vertical-align: top; }
+table.feed tbody.row { cursor: pointer; }
+table.feed tbody.row:hover td { background: #173048; }
+table.feed tbody.flagged td { background: #2a1a24; }
+table.feed tbody.flagged td:first-child { box-shadow: inset 3px 0 0 var(--fraud); }
+table.feed tbody.missed td:first-child { box-shadow: inset 3px 0 0 var(--serious); }
+table.feed tr.sig td { border-top: 0; padding-top: 0; }
+table.feed tbody tr:first-child:not(:last-child) td { border-bottom: 0; }
+table.feed td.r { text-align: right; }
+.t-time { color: var(--text-3); font-family: var(--display); white-space: nowrap; }
+.t-user { color: var(--text-2); max-width: 120px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.t-amt { font-family: var(--display); font-size: 14px; white-space: nowrap; }
+.tag { display: inline-block; padding: 1px 7px; border-radius: 5px; font-size: 11.5px; margin: 1px 3px 1px 0; border: 1px solid var(--line); color: var(--text-2); white-space: nowrap; }
+.prob { display: flex; align-items: center; gap: 8px; min-width: 150px; }
+.bar { position: relative; flex: 1; height: 8px; background: #0e1d2b; border-radius: 4px; overflow: visible; }
+.bar > i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 4px; background: var(--legit); }
+.bar > i.f { background: var(--fraud); }
+.bar > b { position: absolute; top: -3px; bottom: -3px; width: 2px; background: var(--text); opacity: .8; }
+.prob .num { width: 42px; text-align: right; }
+.dec { font-weight: 600; white-space: nowrap; }
+.dec.f { color: #ff8a8a; }
+.dec.l { color: var(--text-2); font-weight: 400; }
+.truth { font-size: 12px; white-space: nowrap; }
+.truth .ok { color: #57d46a; }
+.truth .fa { color: var(--warn); }
+.truth .miss { color: var(--serious); font-weight: 600; }
+.truth .nolabel { color: var(--text-3); }
+.signals { padding-top: 4px; display: flex; flex-wrap: wrap; gap: 4px 6px; }
+.chip { display: inline-flex; gap: 6px; align-items: baseline; padding: 2px 8px; border-radius: 6px; font-size: 12px; background: #3a1d26; color: #ffd5d5; }
+.chip.down { background: #16324f; color: #cfe5ff; }
+.chip em { font-style: normal; opacity: .75; font-family: var(--display); }
+.sig-lead { color: var(--text-3); font-size: 12px; align-self: center; }
+
+/* scoreboard */
+.kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.kpi { padding: 8px 0 2px; }
+.kpi .v { font: 500 28px/1.05 var(--display); font-variant-numeric: tabular-nums; }
+.kpi .l { color: var(--text-2); font-size: 12px; }
+.cm { display: grid; grid-template-columns: auto 1fr 1fr; gap: 3px; margin: 12px 0 6px; font-size: 12.5px; }
+.cm div { padding: 8px 10px; background: #0f2234; border-radius: 4px; }
+.cm .h { background: transparent; color: var(--text-3); padding: 4px 10px; }
+.cm .c { font: 500 20px/1.1 var(--display); font-variant-numeric: tabular-nums; }
+.cm .c small { display: block; font: 12px var(--body); color: var(--text-2); }
+.cm .tp { box-shadow: inset 3px 0 0 var(--good); }
+.cm .fn { box-shadow: inset 3px 0 0 var(--serious); }
+.cm .fp { box-shadow: inset 3px 0 0 var(--warn); }
+.money { margin: 14px 0 4px; }
+.money .track { display: flex; height: 14px; gap: 2px; border-radius: 4px; overflow: hidden; background: #0e1d2b; }
+.money .track i { display: block; height: 100%; }
+.money .lbls { display: flex; justify-content: space-between; font-size: 12.5px; color: var(--text-2); margin-top: 5px; gap: 8px; }
+.patterns { margin-top: 12px; display: grid; gap: 8px; }
+.pat { display: grid; grid-template-columns: 130px 1fr 74px; align-items: center; gap: 10px; font-size: 12.5px; }
+.pat .track { height: 8px; background: #0e1d2b; border-radius: 4px; position: relative; }
+.pat .track i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--text-2); border-radius: 4px; }
+.pat .n { text-align: right; color: var(--text-2); font-family: var(--display); }
+.note { color: var(--text-3); font-size: 12px; margin: 10px 0 0; }
+
+/* histogram */
+.hist { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 2px; align-items: end; height: 92px; margin-top: 12px; position: relative; }
+.hist i { display: block; background: var(--legit-soft); border-radius: 3px 3px 0 0; min-height: 1px; position: relative; }
+.hist i.f { background: #7a2a33; }
+.hist-axis { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 2px; font-size: 10.5px; color: var(--text-3); margin-top: 3px; font-family: var(--display); }
+.hist-axis span { text-align: center; }
+.tooltip { position: fixed; pointer-events: none; background: #0a1520; border: 1px solid var(--line); border-radius: 6px; padding: 6px 9px; font-size: 12px; z-index: 50; display: none; max-width: 260px; }
+
+/* model + drift */
+dl.card { display: grid; grid-template-columns: auto 1fr; gap: 6px 16px; margin: 0; font-size: 13px; }
+dl.card dt { color: var(--text-2); }
+dl.card dd { margin: 0; font-family: var(--display); font-size: 14.5px; text-align: right; font-variant-numeric: tabular-nums; }
+.gauge-row { display: grid; grid-template-columns: 170px 1fr; gap: 16px; align-items: center; }
+.gauge text { font-family: var(--display); }
+.drift-status { font: 500 16px var(--display); margin-bottom: 6px; }
+.drift-status.bad { color: #ff9b9b; }
+.drift-status.ok { color: #7fe08f; }
+.psi-list { font-size: 12.5px; display: grid; gap: 4px; }
+.psi-list div { display: flex; justify-content: space-between; gap: 8px; color: var(--text-2); }
+.psi-list b { font-family: var(--display); font-weight: 500; color: var(--text); }
+
+/* drawer */
+aside.drawer {
+  position: fixed; top: 0; right: 0; bottom: 0; width: min(460px, 100vw); background: #112436;
+  border-left: 1px solid var(--line); transform: translateX(102%); transition: transform .22s ease-out;
+  z-index: 40; display: flex; flex-direction: column; box-shadow: -18px 0 40px #00000055;
+}
+aside.drawer.open { transform: none; }
+.drawer-head { display: flex; justify-content: space-between; align-items: center; padding: 18px 20px 10px; gap: 12px; }
+.drawer-head h3 { margin: 0; font: 600 21px/1.2 var(--display); }
+.drawer-body { padding: 0 20px 24px; overflow: auto; }
+.drawer-body p { color: var(--text-2); margin: 0 0 12px; }
+.drawer-body h4 { margin: 18px 0 8px; font: 500 14px var(--display); color: var(--text-2); }
+.drawer-body code { font-size: 12px; background: #0b1a28; padding: 1px 5px; border-radius: 4px; }
+.kv { display: grid; grid-template-columns: auto 1fr; gap: 5px 14px; font-size: 13px; }
+.kv span:nth-child(odd) { color: var(--text-3); }
+.kv span:nth-child(even) { overflow-wrap: anywhere; }
+.contrib { display: grid; gap: 6px; }
+.crow { display: grid; grid-template-columns: 150px 1fr 54px; gap: 8px; align-items: center; font-size: 12.5px; }
+.crow .lbl { color: var(--text-2); line-height: 1.2; }
+.crow .lbl small { display: block; color: var(--text-3); }
+.crow .axis { position: relative; height: 14px; }
+.crow .axis::before { content: ""; position: absolute; left: 50%; top: -3px; bottom: -3px; width: 1px; background: #4b6580; }
+.crow .axis i { position: absolute; top: 2px; bottom: 2px; border-radius: 3px; }
+.crow .axis i.pos { background: var(--fraud); left: 50%; }
+.crow .axis i.neg { background: var(--legit); right: 50%; }
+.crow .val { text-align: right; font-family: var(--display); }
+.scrim { position: fixed; inset: 0; background: #0006; z-index: 30; display: none; }
+.scrim.open { display: block; }
+
+@media (max-width: 1100px) {
+  .grid { grid-template-columns: 1fr; }
+  header.top, main { padding-left: 16px; padding-right: 16px; }
+}
+@media (max-width: 640px) {
+  .kpis { grid-template-columns: repeat(2, 1fr); }
+  .gauge-row { grid-template-columns: 1fr; }
+  table.feed .hide-sm { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  aside.drawer { transition: none; }
+}
+@media (forced-colors: active) {
+  .dot, .light { forced-color-adjust: none; }
+}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="brand"><h1>Fraud<b>Shield</b></h1><span>Pipeline control room</span></div>
+  <div class="mode" id="mode" data-mode="idle" title="Where the traffic on this page comes from"><i></i><span id="mode-text">Connecting…</span></div>
+  <div class="conn" id="conn" role="status" aria-live="polite">Connecting to the API…</div>
+  <div class="controls">
+    <button class="btn primary" id="sim-btn" aria-pressed="false" title="POST /live/simulate">Start simulator</button>
+    <span class="seg-label" id="rate-label">Rate</span>
+    <div class="seg" id="rate" role="group" aria-labelledby="rate-label">
+      <button data-rate="10" aria-pressed="false">10/s</button>
+      <button data-rate="25" aria-pressed="true">25/s</button>
+      <button data-rate="60" aria-pressed="false">60/s</button>
+      <button data-rate="150" aria-pressed="false">150/s</button>
+    </div>
+    <label class="toggle" title="Multiplies simulated amounts by 3 so the drift monitor has something to detect"><input type="checkbox" id="drift-toggle"> Inject drift (amounts ×3)</label>
+  </div>
+</header>
+<div class="banner" id="banner" role="alert">Lost the connection to the scoring API. Retrying every 3 seconds; the numbers below are frozen since <span id="frozen-at">–</span>.</div>
+
+<main>
+  <section class="map-wrap" aria-labelledby="map-title">
+    <div class="map-head">
+      <h2 id="map-title">Pipeline health and live traffic</h2>
+      <div class="legend" aria-label="Status legend">
+        <span><i class="dot up"></i>Healthy</span>
+        <span><i class="dot idle"></i>Reachable, no traffic</span>
+        <span><i class="dot degraded"></i>Degraded</span>
+        <span><i class="dot down"></i>Down (was up)</span>
+        <span><i class="dot not_running"></i>Not running</span>
+        <span><i class="dot" style="background:var(--legit)"></i>Passed txn</span>
+        <span><i class="dot" style="background:var(--fraud)"></i>Flagged txn</span>
+      </div>
+    </div>
+    <svg id="map" viewBox="0 40 1240 305" role="img" aria-labelledby="map-title map-desc">
+      <desc id="map-desc">Producer to Kafka to consumer to the scoring API (feature store, model, decision) to the alerts topic. Below: simulator, retrain flow, MLflow registry, drift monitor, Prometheus and Grafana. Select a component for details.</desc>
+    </svg>
+    <p class="map-head" style="padding:0 12px 8px"><span class="src" id="map-note">Lights come from GET /live/status (probes time out after 1 s). Dots are real scored transactions from the prediction log.</span></p>
+  </section>
+
+  <div class="grid">
+    <section class="panel" aria-labelledby="feed-title">
+      <header>
+        <h2 id="feed-title">Scored transactions</h2>
+        <div class="feed-tools">
+          <span class="src" id="feed-count">0 received</span>
+          <div class="seg" role="group" aria-label="Feed filter">
+            <button data-filter="all" aria-pressed="true">All</button>
+            <button data-filter="flagged" aria-pressed="false">Flagged and missed</button>
+          </div>
+          <button class="btn" id="pause-btn" aria-pressed="false">Pause feed</button>
+        </div>
+      </header>
+      <div class="feed-scroll">
+        <table class="feed" id="feed">
+          <thead><tr>
+            <th>Time</th><th class="hide-sm">Account</th><th class="r">Amount</th><th class="hide-sm">Type and context</th>
+            <th>P(fraud)</th><th>Decision</th><th>Ground truth</th>
+          </tr></thead>
+        </table>
+        <div class="empty" id="feed-empty">No scored transactions yet. Start the simulator, or run the Kafka stack (<code>docker compose --profile demo up producer</code>) with this API reading its prediction log.</div>
+      </div>
+    </section>
+
+    <div class="col">
+      <section class="panel" aria-labelledby="score-title">
+        <header><h2 id="score-title">What the model catches and misses</h2><span class="src">Simulated traffic, labels known</span></header>
+        <div id="scoreboard"><div class="empty">Ground truth exists only for simulated traffic. Start the simulator to see the confusion matrix and $ caught versus missed.</div></div>
+      </section>
+
+      <section class="panel" aria-labelledby="traffic-title">
+        <header><h2 id="traffic-title">Throughput and latency</h2><span class="src" id="traffic-src">Prometheus registry, last 30 s</span></header>
+        <div class="kpis">
+          <div class="kpi"><div class="v num" id="k-rps">–</div><div class="l">Scored per second</div></div>
+          <div class="kpi"><div class="v num" id="k-p50">–</div><div class="l">p50 latency</div></div>
+          <div class="kpi"><div class="v num" id="k-p99">–</div><div class="l">p99 latency</div></div>
+          <div class="kpi"><div class="v num" id="k-alert">–</div><div class="l">Flagged share</div></div>
+        </div>
+        <div class="hist" id="hist" aria-label="Score distribution"></div>
+        <div class="hist-axis" id="hist-axis"></div>
+        <p class="note" id="hist-note">Score distribution since the API started (count, log scale; red bins hold scores at or above the threshold).</p>
+      </section>
+
+      <section class="panel" aria-labelledby="model-title">
+        <header><h2 id="model-title">Champion model</h2><span class="src">GET /model-info</span></header>
+        <dl class="card" id="model-card"><dt>Model</dt><dd>–</dd></dl>
+        <p class="note">Test metrics are from training time, on a held-out future window of synthetic data.</p>
+      </section>
+
+      <section class="panel" aria-labelledby="drift-title">
+        <header><h2 id="drift-title">Drift monitor</h2><span class="src" id="drift-src">PSI, latest 500 vs first 500 logged</span></header>
+        <div class="gauge-row">
+          <svg class="gauge" id="gauge" viewBox="0 0 170 110" role="img" aria-label="Prediction PSI gauge"></svg>
+          <div><div class="drift-status" id="drift-status">Waiting for data</div><div class="psi-list" id="psi-list"></div></div>
+        </div>
+      </section>
+    </div>
+  </div>
+</main>
+
+<div class="scrim" id="scrim"></div>
+<aside class="drawer" id="drawer" aria-hidden="true" aria-labelledby="drawer-title" role="dialog">
+  <div class="drawer-head"><h3 id="drawer-title">Details</h3><button class="btn" id="drawer-close">Close</button></div>
+  <div class="drawer-body" id="drawer-body"></div>
+</aside>
+<div class="tooltip" id="tip"></div>
+
+<script>
+"use strict";
+const $ = (s, el = document) => el.querySelector(s);
+const $$ = (s, el = document) => Array.from(el.querySelectorAll(s));
+const BASE = location.pathname.replace(/\/live\/?.*$/, "") + "/live";
+const API = location.pathname.replace(/\/live\/?.*$/, "");
+const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+const fmt = {
+  int: n => n == null ? "–" : Math.round(n).toLocaleString("en-US"),
+  usd: n => n == null ? "–" : "$" + (Math.abs(n) >= 1000 ? Math.round(n).toLocaleString("en-US") : n.toFixed(2)),
+  pct: (n, d = 1) => n == null ? "–" : (n * 100).toFixed(d) + "%",
+  ms: n => n == null ? "–" : (n < 10 ? n.toFixed(2) : n.toFixed(1)) + " ms",
+  rate: n => n == null ? "–" : (n < 10 ? n.toFixed(1) : Math.round(n).toString()),
+  time: iso => new Date(iso).toLocaleTimeString("en-GB", { hour12: false }),
+  p: n => n.toFixed(3),
+};
+function esc(s) { return String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]); }
+function featValue(f, v) {
+  if (v == null) return "–";
+  if (["amount", "user_avg_amount", "user_amount_sum_1h", "user_amount_sum_24h"].includes(f)) return fmt.usd(v);
+  if (f === "log_amount") return v.toFixed(2);
+  if (f === "amount_to_avg_ratio") return "×" + (v < 1 ? v.toFixed(2) : v.toFixed(1));
+  if (f === "seconds_since_last_txn") return v >= 86400 * 30 ? "no history" : v >= 3600 ? (v / 3600).toFixed(1) + " h" : v >= 60 ? Math.round(v / 60) + " min" : Math.round(v) + " s";
+  if (f === "hour_of_day") return String(v).padStart(2, "0") + ":00";
+  if (f.startsWith("is_") || f.startsWith("type_")) return v ? "yes" : "no";
+  return fmt.int(v);
+}
+const PATTERN = { account_takeover: "Account takeover", card_testing: "Card testing", stealth: "Stealth", none: "Legit" };
+
+/* ------------------------------------------------------------------ state */
+const state = {
+  status: null, summary: null, model: null, drift: null,
+  threshold: null, received: 0, paused: false, filter: "all",
+  lastMsgAt: 0, connected: false, simRate: 25, history: [],
+};
+
+/* ------------------------------------------------------------------ map */
+const NODES = {
+  producer:   { x: 80,   y: 112, w: 128, h: 66, title: "Producer" },
+  kafka:      { x: 240,  y: 112, w: 128, h: 66, title: "Kafka" },
+  consumer:   { x: 400,  y: 112, w: 128, h: 66, title: "Consumer" },
+  features:   { x: 590,  y: 112, w: 128, h: 66, title: "Feature store" },
+  model:      { x: 750,  y: 112, w: 128, h: 66, title: "Model" },
+  decision:   { x: 910,  y: 112, w: 128, h: 66, title: "Decision" },
+  alerts:     { x: 1150, y: 112, w: 128, h: 66, title: "Alerts topic" },
+  simulator:  { x: 400,  y: 282, w: 128, h: 58, title: "Simulator" },
+  retrain:    { x: 590,  y: 282, w: 128, h: 58, title: "Retrain flow" },
+  mlflow:     { x: 750,  y: 282, w: 128, h: 58, title: "MLflow registry" },
+  drift:      { x: 910,  y: 282, w: 128, h: 58, title: "Drift monitor" },
+  prometheus: { x: 1150, y: 200, w: 128, h: 54, title: "Prometheus" },
+  grafana:    { x: 1150, y: 282, w: 128, h: 54, title: "Grafana" },
+};
+const r = k => NODES[k].x + NODES[k].w / 2, l = k => NODES[k].x - NODES[k].w / 2;
+const t = k => NODES[k].y - NODES[k].h / 2, b = k => NODES[k].y + NODES[k].h / 2;
+const EDGES = {
+  "producer>kafka":   { d: `M${r("producer")} 112 L${l("kafka")} 112`, flow: true },
+  "kafka>consumer":   { d: `M${r("kafka")} 112 L${l("consumer")} 112`, flow: true },
+  "consumer>features":{ d: `M${r("consumer")} 112 L${l("features")} 112`, flow: true },
+  "features>model":   { d: `M${r("features")} 112 L${l("model")} 112`, flow: true },
+  "model>decision":   { d: `M${r("model")} 112 L${l("decision")} 112`, flow: true },
+  "decision>alerts":  { d: `M${r("decision")} 112 L${l("alerts")} 112`, flow: true, label: "flagged only", lx: 992, ly: 102 },
+  "simulator>features": { d: `M${r("simulator")} 282 C 520 282, 560 230, 560 ${b("features")}`, flow: true, label: "in-process", lx: 470, ly: 306 },
+  "decision>drift":   { d: `M910 ${b("decision")} L910 ${t("drift")}`, ctl: true, label: "prediction log", lx: 918, ly: 218 },
+  "drift>retrain":    { d: `M910 ${b("drift")} C 910 332, 590 332, 590 ${b("retrain")}`, ctl: true, label: "should_retrain", lx: 706, ly: 330 },
+  "retrain>mlflow":   { d: `M${r("retrain")} 282 L${l("mlflow")} 282`, ctl: true },
+  "mlflow>model":     { d: `M750 ${t("mlflow")} L750 ${b("model")}`, ctl: true, label: "champion alias", lx: 758, ly: 218 },
+  "api>prometheus":   { d: `M985 150 C 1040 150, 1050 200, ${l("prometheus")} 200`, ctl: true, label: "scrapes /metrics", lx: 992, ly: 224 },
+  "prometheus>grafana": { d: `M1150 ${b("prometheus")} L1150 ${t("grafana")}`, ctl: true },
+};
+const ROUTES = {
+  stream: ["producer>kafka", "kafka>consumer", "consumer>features", "features>model", "model>decision"],
+  streamFlag: ["producer>kafka", "kafka>consumer", "consumer>features", "features>model", "model>decision", "decision>alerts"],
+  sim: ["simulator>features", "features>model", "model>decision"],
+};
+const svgNS = "http://www.w3.org/2000/svg";
+function el(tag, attrs = {}, parent) {
+  const e = document.createElementNS(svgNS, tag);
+  for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v);
+  if (parent) parent.appendChild(e);
+  return e;
+}
+const map = $("#map");
+const edgeEls = {};
+const routePts = {};
+function buildMap() {
+  const defs = el("defs", {}, map);
+  const mk = el("marker", { id: "arrow", viewBox: "0 0 10 10", refX: 9, refY: 5, markerWidth: 7, markerHeight: 7, orient: "auto-start-reverse" }, defs);
+  el("path", { d: "M0 0 L10 5 L0 10 z", fill: "#3d6185" }, mk);
+  el("rect", { class: "group-box", x: 505, y: 52, width: 480, height: 112, rx: 12 }, map);
+  const gl = el("text", { class: "group-label", x: 520, y: 70 }, map); gl.textContent = "Scoring API (FastAPI)";
+  for (const [id, e] of Object.entries(EDGES)) {
+    edgeEls[id] = el("path", { d: e.d, class: "edge" + (e.flow ? " flow" : "") + (e.ctl ? " ctl" : ""), "marker-end": "url(#arrow)" }, map);
+    if (e.label) { const tl = el("text", { class: "edge-label", x: e.lx, y: e.ly }, map); tl.textContent = e.label; }
+  }
+  for (const [id, n] of Object.entries(NODES)) {
+    const g = el("g", { class: "node", "data-node": id, "data-status": "unknown", tabindex: 0, role: "button", "aria-label": n.title + " details" }, map);
+    el("rect", { class: "box", x: n.x - n.w / 2, y: n.y - n.h / 2, width: n.w, height: n.h, rx: 10 }, g);
+    el("circle", { class: "light", cx: n.x - n.w / 2 + 16, cy: n.y - n.h / 2 + 19, r: 5.5 }, g);
+    const tt = el("text", { class: "title", x: n.x - n.w / 2 + 28, y: n.y - n.h / 2 + 24 }, g); tt.textContent = n.title;
+    const mt = el("text", { class: "metric", x: n.x - n.w / 2 + 14, y: n.y - n.h / 2 + 46 }, g); mt.textContent = "checking…";
+    el("title", {}, g).textContent = n.title;
+    g.addEventListener("click", () => openNode(id));
+    g.addEventListener("keydown", ev => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); openNode(id); } });
+  }
+  for (const [name, segs] of Object.entries(ROUTES)) {
+    const pts = [];
+    for (const s of segs) {
+      const p = edgeEls[s], len = p.getTotalLength();
+      for (let d = 0; d <= len; d += 6) { const q = p.getPointAtLength(d); pts.push([q.x, q.y]); }
+    }
+    routePts[name] = pts;
+  }
+}
+function setNode(id, status, metric, tip) {
+  const g = $(`.node[data-node="${id}"]`, map);
+  if (!g) return;
+  g.dataset.status = status;
+  $(".metric", g).textContent = metric;
+  $("title", g).textContent = `${NODES[id].title}: ${status.replace("_", " ")}${tip ? " (" + tip + ")" : ""}`;
+}
+
+/* packets: one dot per real record, sampled to <= 30 per second */
+const packets = [];
+let packetBudget = 30, budgetReset = performance.now();
+function spawnPacket(rec) {
+  if (reduceMotion) return;
+  const now = performance.now();
+  if (now - budgetReset > 1000) { packetBudget = 30; budgetReset = now; }
+  if (packetBudget <= 0 && !rec.flag) return;
+  packetBudget--;
+  const route = rec.src === "sim" ? "sim" : rec.flag ? "streamFlag" : "stream";
+  const c = el("circle", { class: "packet", r: rec.flag ? 6 : 4, fill: rec.flag ? "var(--fraud)" : "var(--legit)", stroke: "var(--panel)", "stroke-width": 2 }, map);
+  packets.push({ c, pts: routePts[route], start: now + Math.random() * 220, dur: route === "sim" ? 1100 : 1900, flag: rec.flag });
+  if (packets.length > 160) packets.shift().c.remove();
+}
+function animate(now) {
+  for (let i = packets.length - 1; i >= 0; i--) {
+    const p = packets[i], k = (now - p.start) / p.dur;
+    if (k < 0) { p.c.setAttribute("opacity", 0); continue; }
+    if (k >= 1) {
+      p.c.remove(); packets.splice(i, 1);
+      if (p.flag) flashNode("decision");
+      continue;
+    }
+    const pt = p.pts[Math.min(p.pts.length - 1, Math.floor(k * p.pts.length))];
+    p.c.setAttribute("cx", pt[0]); p.c.setAttribute("cy", pt[1]); p.c.setAttribute("opacity", 1);
+  }
+  requestAnimationFrame(animate);
+}
+function flashNode(id) {
+  const g = $(`.node[data-node="${id}"]`, map);
+  g.classList.add("hit");
+  clearTimeout(g._t); g._t = setTimeout(() => g.classList.remove("hit"), 350);
+}
+
+/* ------------------------------------------------------------------ feed */
+const feedEl = $("#feed");
+let pending = [];
+function onRecords(records, initial) {
+  if (records.length && !initial) state.lastRecordAt = Date.now();
+  for (const rec of records) {
+    state.received++;
+    if (!initial) spawnPacket(rec);
+  }
+  state.history.push(...records);
+  if (state.history.length > 3000) state.history.splice(0, state.history.length - 3000);
+  if (!state.paused) pending.push(...records);
+  $("#feed-count").textContent = `${fmt.int(state.received)} received`;
+}
+function outcome(rec) {
+  if (!rec.truth) return { cls: "nolabel", txt: rec.src === "stream" ? "No label (stream)" : "–" };
+  const f = rec.truth.fraud;
+  if (f && rec.flag) return { cls: "ok", txt: "Caught: " + PATTERN[rec.truth.pattern] };
+  if (f) return { cls: "miss", txt: "Missed: " + PATTERN[rec.truth.pattern] };
+  if (rec.flag) return { cls: "fa", txt: "False alarm" };
+  return { cls: "nolabel", txt: "Legit" };
+}
+function rowHtml(rec) {
+  const th = state.threshold ?? 0.5;
+  const o = outcome(rec);
+  const ctx = [];
+  if (rec.flags.foreign) ctx.push("abroad");
+  if (rec.flags.new_device) ctx.push("new device");
+  if (rec.flags.new_merchant) ctx.push("new merchant");
+  if (rec.flags.night) ctx.push("night");
+  if (rec.ratio != null && rec.ratio >= 3) ctx.push("×" + rec.ratio.toFixed(1) + " usual");
+  const sigs = rec.signals;
+  let sigHtml = "";
+  const missed = rec.truth && rec.truth.fraud && !rec.flag;
+  if (sigs && rec.flag && sigs.up.length) {
+    sigHtml = `<div class="signals"><span class="sig-lead">Risk signals</span>` + sigs.up.map(s =>
+      `<span class="chip" title="SHAP contribution, log-odds">${esc(s.label)}: ${esc(featValue(s.feature, s.value))} <em>+${s.contribution.toFixed(2)}</em></span>`).join("") + `</div>`;
+  } else if (sigs && missed && sigs.down.length) {
+    sigHtml = `<div class="signals"><span class="sig-lead">Looked legit because</span>` + sigs.down.map(s =>
+      `<span class="chip down" title="SHAP contribution, log-odds">${esc(s.label)}: ${esc(featValue(s.feature, s.value))} <em>${s.contribution.toFixed(2)}</em></span>`).join("") + `</div>`;
+  }
+  return `<td class="t-time">${fmt.time(rec.scored_at)}</td>
+    <td class="t-user hide-sm" title="${esc(rec.user)}">${esc(rec.user.replace(/^sim\d+-/, ""))}</td>
+    <td class="r t-amt">${fmt.usd(rec.amount)}</td>
+    <td class="hide-sm"><span class="tag">${esc(rec.type)}</span>${ctx.map(c => `<span class="tag">${esc(c)}</span>`).join("")}</td>
+    <td><div class="prob"><div class="bar"><i class="${rec.flag ? "f" : ""}" style="width:${(rec.p * 100).toFixed(1)}%"></i><b style="left:${(th * 100).toFixed(1)}%" title="threshold ${fmt.p(th)}"></b></div><span class="num">${fmt.p(rec.p)}</span></div></td>
+    <td class="dec ${rec.flag ? "f" : "l"}">${rec.flag ? "Flagged" : "Passed"}</td>
+    <td class="truth"><span class="${o.cls}">${esc(o.txt)}</span></td>` + (sigHtml ? `</tr><tr class="sig"><td></td><td colspan="6">${sigHtml}</td>` : "");
+}
+function keep(rec) { return state.filter === "all" || rec.flag || (rec.truth && rec.truth.fraud); }
+let lastRender = 0;
+function renderFeed(now) {
+  if (now - lastRender >= 100 && pending.length) {  // <= 10 renders per second
+    lastRender = now;
+    let batch = pending.filter(keep);
+    pending = [];
+    if (batch.length > 40) batch = batch.slice(-40);
+    addRows(batch);
+  }
+  requestAnimationFrame(renderFeed);
+}
+function addRows(batch) {
+  {
+    const frag = document.createDocumentFragment();
+    for (let i = batch.length - 1; i >= 0; i--) {
+      const rec = batch[i];
+      const tb = document.createElement("tbody");
+      tb.className = "row" + (rec.flag ? " flagged" : "") + (rec.truth && rec.truth.fraud && !rec.flag ? " missed" : "");
+      tb.innerHTML = "<tr>" + rowHtml(rec) + "</tr>";
+      tb.tabIndex = 0;
+      tb.title = "Show why the model scored this transaction";
+      tb.addEventListener("click", () => openExplain(rec));
+      tb.addEventListener("keydown", ev => { if (ev.key === "Enter") openExplain(rec); });
+      frag.appendChild(tb);
+    }
+    feedEl.insertBefore(frag, feedEl.tBodies[0] || null);
+    while (feedEl.tBodies.length > 200) feedEl.tBodies[feedEl.tBodies.length - 1].remove();
+    updateEmpty();
+  }
+}
+function updateEmpty() {
+  const e = $("#feed-empty");
+  if (feedEl.tBodies.length) { e.style.display = "none"; return; }
+  e.style.display = "";
+  if (state.received) e.textContent = state.filter === "all" ? "Waiting for new transactions…" : `No flagged or missed transactions among the last ${fmt.int(state.history.length)} received. They will appear here as they arrive.`;
+}
+function rebuildFeed() {
+  while (feedEl.tBodies.length) feedEl.tBodies[0].remove();
+  pending = [];
+  addRows(state.history.filter(keep).slice(-200));
+  updateEmpty();
+}
+
+/* ------------------------------------------------------------------ SSE */
+let es = null;
+function connect() {
+  es = new EventSource(BASE + "/stream");
+  es.addEventListener("hello", ev => { const d = JSON.parse(ev.data); markAlive(); onRecords(d.records, true); });
+  es.addEventListener("batch", ev => { const d = JSON.parse(ev.data); markAlive(); onRecords(d.records, false); });
+  es.addEventListener("heartbeat", () => markAlive());
+  es.onerror = () => { if (es.readyState === EventSource.CLOSED) setTimeout(connect, 3000); };
+}
+function markAlive() { state.lastMsgAt = Date.now(); if (!state.connected) { state.connected = true; document.body.classList.remove("offline"); } }
+function checkConn() {
+  const age = (Date.now() - state.lastMsgAt) / 1000;
+  const c = $("#conn");
+  if (!state.lastMsgAt || age > 12) {
+    if (state.connected || !state.lastMsgAt) {
+      state.connected = false;
+      if (state.lastMsgAt) { document.body.classList.add("offline"); $("#frozen-at").textContent = new Date(state.lastMsgAt).toLocaleTimeString("en-GB"); }
+    }
+    c.className = "conn lost"; c.textContent = state.lastMsgAt ? "Connection lost" : "Connecting…";
+  } else {
+    c.className = "conn";
+    const last = state.lastRecordAt ? (Date.now() - state.lastRecordAt) / 1000 : null;
+    c.textContent = last == null ? "Connected, waiting for traffic" : last < 2 ? "Live: last txn just now" : `Connected, last txn ${Math.round(last)} s ago`;
+  }
+}
+
+/* ------------------------------------------------------------------ polling */
+async function getJSON(path, opts) {
+  const res = await fetch(path, opts);
+  if (!res.ok) throw new Error(path + " -> " + res.status);
+  return res.json();
+}
+async function pollStatus() {
+  try {
+    const s = await getJSON(BASE + "/status");
+    state.status = s; renderStatus();
+  } catch (e) { /* SSE watchdog shows the outage */ }
+}
+async function pollSummary() {
+  try { state.summary = await getJSON(BASE + "/summary"); renderSummary(); } catch (e) { }
+}
+async function pollDrift() {
+  try { state.drift = await getJSON(BASE + "/drift?n=500"); renderDrift(); } catch (e) { }
+}
+async function pollModel() {
+  try { state.model = await getJSON(API + "/model-info"); state.threshold = state.model.threshold; renderModel(); }
+  catch (e) { state.model = null; renderModel(); }
+}
+
+const MODE_TEXT = { live_stack: "Live stack", simulator: "Simulator", "live_stack+simulator": "Live stack + simulator", idle: "Idle: no traffic" };
+function renderStatus() {
+  const s = state.status, c = s.components, sm = state.summary;
+  $("#mode").dataset.mode = s.mode;
+  $("#mode-text").textContent = MODE_TEXT[s.mode] || s.mode;
+  const word = st => ({ up: "healthy", idle: "no traffic", degraded: "degraded", down: "down", not_running: "not running" })[st];
+  const rps = sm && sm.traffic.rps;
+  const streamRate = c.kafka.rate || 0;
+  setNode("producer", c.producer.status, c.producer.status === "up" ? fmt.rate(streamRate) + " txn/s" : word(c.producer.status), c.producer.detail);
+  setNode("kafka", c.kafka.status, c.kafka.status === "up" && streamRate ? fmt.rate(streamRate) + " msg/s" : word(c.kafka.status), c.kafka.detail);
+  setNode("consumer", c.consumer.status, c.consumer.status === "up" ? fmt.rate(streamRate) + " txn/s" : word(c.consumer.status), c.consumer.detail);
+  setNode("features", c.features.status, c.features.backend === "RedisStateStore" ? "Redis" : "in-memory", c.features.detail);
+  const p99 = sm && sm.traffic.latency_p99_ms;
+  setNode("model", c.model.status, c.model.model_version ? `v${c.model.model_version}` + (p99 != null ? `, p99 ${fmt.ms(p99)}` : "") : word(c.model.status), c.model.detail);
+  const ar = sm && sm.traffic.alert_rate;
+  setNode("decision", c.decision.status, c.decision.threshold != null ? `≥ ${c.decision.threshold.toFixed(3)}` + (ar != null ? `, ${fmt.pct(ar)} flagged` : "") : word(c.decision.status), c.decision.detail);
+  setNode("alerts", c.alerts.status, c.alerts.status === "not_running" ? word(c.alerts.status) : fmt.int(c.alerts.flagged) + " alerts seen", c.alerts.detail);
+  setNode("simulator", c.simulator.status, c.simulator.status === "up" ? fmt.rate(c.simulator.rate) + " txn/s" : "stopped", c.simulator.detail);
+  for (const k of ["mlflow", "prometheus", "grafana", "retrain"]) {
+    setNode(k, c[k].status, c[k].latency_ms != null && c[k].status !== "not_running" && c[k].status !== "down" ? `${word(c[k].status)}, ${c[k].latency_ms} ms` : word(c[k].status), c[k].detail);
+  }
+  const d = state.drift;
+  const driftMetric = d && d.prediction_psi != null ? `score PSI ${d.prediction_psi.toFixed(3)}` : c.drift.status === "up" ? "collecting" : "no data yet";
+  setNode("drift", c.drift.status, driftMetric, c.drift.detail);
+  if (state.openNode) openNode(state.openNode, true);
+}
+
+function renderSummary() {
+  const s = state.summary, tr = s.traffic;
+  $("#k-rps").textContent = fmt.rate(tr.rps);
+  $("#k-p50").textContent = fmt.ms(tr.latency_p50_ms);
+  $("#k-p99").textContent = fmt.ms(tr.latency_p99_ms);
+  $("#k-alert").textContent = tr.alert_rate == null ? "–" : fmt.pct(tr.alert_rate, 2);
+  $("#traffic-src").textContent = `Prometheus registry, last ${Math.round(tr.window_s || 30)} s`;
+  renderHist(tr.score_histogram);
+  const sim = s.simulator;
+  const btn = $("#sim-btn");
+  btn.setAttribute("aria-pressed", sim.running ? "true" : "false");
+  btn.textContent = sim.running ? "Stop simulator" : "Start simulator";
+  renderScoreboard(sim);
+}
+
+function renderHist(h) {
+  if (!h || !h.length) return;
+  const th = state.threshold ?? 0.5;
+  const max = Math.max(...h.map(x => x.count), 1);
+  const lg = v => v <= 0 ? 0 : Math.log10(v + 1) / Math.log10(max + 1);
+  $("#hist").innerHTML = h.map(x => `<i class="${x.hi > th ? "f" : ""}" style="height:${(lg(x.count) * 100).toFixed(1)}%" data-tip="P(fraud) ${x.lo}–${x.hi}: ${fmt.int(x.count)} txns"></i>`).join("");
+  $("#hist-axis").innerHTML = h.map((x, i) => `<span>${i % 2 === 0 || i === h.length - 1 ? x.hi : ""}</span>`).join("");
+}
+
+function renderScoreboard(sim) {
+  const sb = sim.scoreboard, box = $("#scoreboard");
+  if (!sb.n) {
+    box.innerHTML = `<div class="empty">${sim.running ? "Simulator warming up…" : "Ground truth exists only for simulated traffic. Start the simulator to see the confusion matrix and $ caught versus missed."}${sim.last_error ? `<br><span style="color:var(--fraud)">Last error: ${esc(sim.last_error)}</span>` : ""}</div>`;
+    return;
+  }
+  const caught = sb.fraud_amount_caught, missed = sb.fraud_amount_missed, tot = caught + missed;
+  const pats = Object.entries(sb.by_pattern).sort((a, b) => b[1].total - a[1].total);
+  box.innerHTML = `
+    <div class="kpis">
+      <div class="kpi"><div class="v">${fmt.pct(sb.recall)}</div><div class="l">Recall (fraud caught)</div></div>
+      <div class="kpi"><div class="v">${fmt.pct(sb.precision)}</div><div class="l">Precision (alerts right)</div></div>
+      <div class="kpi"><div class="v">${fmt.usd(sb.net_saved)}</div><div class="l">Net saved, after $${sb.review_cost_per_alert} per review</div></div>
+      <div class="kpi"><div class="v">${fmt.int(sb.n)}</div><div class="l">Labelled txns scored</div></div>
+    </div>
+    <div class="cm" role="table" aria-label="Confusion matrix">
+      <div class="h"></div><div class="h">Flagged</div><div class="h">Passed</div>
+      <div class="h">Fraud</div><div class="c tp">${fmt.int(sb.tp)}<small>caught</small></div><div class="c fn">${fmt.int(sb.fn)}<small>missed</small></div>
+      <div class="h">Legit</div><div class="c fp">${fmt.int(sb.fp)}<small>false alarms</small></div><div class="c">${fmt.int(sb.tn)}<small>correctly passed</small></div>
+    </div>
+    <div class="money">
+      <div class="track" aria-hidden="true"><i style="width:${tot ? caught / tot * 100 : 0}%;background:var(--good)"></i><i style="width:${tot ? missed / tot * 100 : 0}%;background:var(--serious)"></i></div>
+      <div class="lbls"><span>Fraud $ caught: <b class="num">${fmt.usd(caught)}</b> (${fmt.pct(tot ? caught / tot : null)})</span><span>Missed: <b class="num">${fmt.usd(missed)}</b></span></div>
+    </div>
+    <div class="patterns">${pats.map(([k, v]) => `
+      <div class="pat"><span>${PATTERN[k] || esc(k)}</span><div class="track"><i style="width:${v.total ? v.caught / v.total * 100 : 0}%"></i></div><span class="n">${v.caught} of ${v.total}</span></div>`).join("")}
+    </div>
+    <p class="note">Simulated attacks are injected at ${fmt.pct(sim.victim_rate, 0)} of users (training data: 4%), so precision here runs higher than in production. Stealth fraud is built to look like normal spending.</p>`;
+}
+
+function renderModel() {
+  const m = state.model, box = $("#model-card");
+  if (!m) { box.innerHTML = `<dt>Model</dt><dd style="color:var(--fraud)">not loaded</dd>`; return; }
+  const x = m.metrics || {};
+  const rows = [
+    ["Model", `${m.model_type} v${m.model_version}`],
+    ["Trained", m.trained_at ? new Date(m.trained_at).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" }) : "–"],
+    ["Decision threshold", m.threshold.toFixed(3)],
+    ["Test PR-AUC", x.pr_auc != null ? x.pr_auc.toFixed(3) : "–"],
+    ["Recall at 1% FPR", x.recall_at_fpr_1pct != null ? fmt.pct(x.recall_at_fpr_1pct) : "–"],
+    ["Precision / recall at threshold", x.precision != null ? `${fmt.pct(x.precision)} / ${fmt.pct(x.recall)}` : "–"],
+    ["Fraud $ caught (test)", x.pct_fraud_amount_caught != null ? fmt.pct(x.pct_fraud_amount_caught) : "–"],
+    ["Net saved (test window)", x.money_saved != null ? fmt.usd(x.money_saved) : "–"],
+    ["Source", m.source],
+  ];
+  box.innerHTML = rows.map(([k, v]) => `<dt>${esc(k)}</dt><dd${k === "Source" ? ' style="font:12px var(--body);color:var(--text-2);overflow-wrap:anywhere"' : ""}>${esc(v)}</dd>`).join("");
+}
+
+function renderDrift() {
+  const d = state.drift, g = $("#gauge");
+  const max = 0.5, thr = d.prediction_psi_threshold;
+  const ang = v => Math.PI * (1 - Math.min(v, max) / max);
+  const pt = (v, rad) => [85 + rad * Math.cos(ang(v)), 92 - rad * Math.sin(ang(v))];
+  const arc = (a, b2, rad) => { const [x1, y1] = pt(a, rad), [x2, y2] = pt(b2, rad); return `M${x1} ${y1} A${rad} ${rad} 0 0 1 ${x2} ${y2}`; };
+  const psi = d.prediction_psi;
+  const [tx1, ty1] = pt(thr, 56), [tx2, ty2] = pt(thr, 80);
+  g.innerHTML = `
+    <path d="${arc(0, max, 68)}" stroke="#203a54" stroke-width="14" fill="none" stroke-linecap="butt"/>
+    ${psi != null ? `<path d="${arc(0, psi, 68)}" stroke="${psi > thr ? "var(--fraud)" : "var(--legit)"}" stroke-width="14" fill="none"/>` : ""}
+    <line x1="${tx1}" y1="${ty1}" x2="${tx2}" y2="${ty2}" stroke="var(--text)" stroke-width="2"/>
+    <text x="${tx2 + 4}" y="${ty2 - 2}" fill="var(--text-2)" font-size="10">retrain ${thr}</text>
+    <text x="85" y="88" text-anchor="middle" fill="var(--text)" font-size="24">${psi != null ? psi.toFixed(3) : "–"}</text>
+    <text x="85" y="104" text-anchor="middle" fill="var(--text-3)" font-size="11">score PSI</text>`;
+  const st = $("#drift-status"), list = $("#psi-list");
+  $("#drift-src").textContent = `PSI, latest ${d.window} vs first ${d.window} logged`;
+  if (d.status === "insufficient_data") {
+    st.className = "drift-status"; st.textContent = "Collecting data";
+    list.innerHTML = `<div>${esc(d.detail)}</div>`;
+    return;
+  }
+  st.className = "drift-status " + (d.should_retrain ? "bad" : "ok");
+  st.textContent = d.should_retrain ? "Drift: retraining recommended" : "Stable";
+  list.innerHTML = `<div><span>Features drifted (PSI > 0.2)</span><b>${d.n_drifted} of 22 (limit ${fmt.pct(d.drift_share_threshold, 0)})</b></div>` +
+    d.top_features.map(f => `<div><span>${esc(f.label)}</span><b>${f.psi.toFixed(3)}</b></div>`).join("");
+}
+
+/* ------------------------------------------------------------------ drawer */
+const NODE_INFO = {
+  producer: ["Replays a synthetic population of users into Kafka at a fixed rate (docker compose --profile demo). Fraud labels are written to a side file and never sent with the events.", "confluent-kafka producer, keyed by user_id, timestamps rebased to now"],
+  kafka: ["Apache Kafka in KRaft mode. Topic transactions has 6 partitions; keying by user keeps each account's events in order, which the behavioural features rely on.", "apache/kafka 3.9, topics: transactions, fraud-alerts"],
+  consumer: ["Reads transactions, calls POST /predict with retries and backoff, and publishes flagged results to fraud-alerts. Offsets are committed only after alerts are flushed (at-least-once).", "Python consumer group fraudshield-scorer"],
+  features: ["Computes 22 behavioural features (velocity, amount versus the user's average, new device, new merchant, abroad…) with the same FeatureComputer used to build the training set, so training and serving cannot drift apart. Per-user state lives in Redis, or in memory when no Redis is configured.", "FeatureComputer + RedisStateStore / InMemoryStateStore"],
+  model: ["The champion model, loaded once at startup and swappable without downtime through POST /admin/reload-model.", "XGBoost, sklearn API; trained with a time-based split"],
+  decision: ["Flags a transaction when P(fraud) is at or above the threshold. The threshold was chosen to maximise net dollars saved on validation data (fraud caught minus $5 review cost per alert), not set to 0.5.", "Cost-based threshold from training"],
+  alerts: ["Kafka topic fraud-alerts, fed by the consumer with every flagged stream transaction. Simulated traffic is scored inside the API and never reaches Kafka, so it does not appear here.", "Inferred from stream records in the prediction log"],
+  simulator: ["Generates synthetic users with the project's own generator and scores them through the same code path as POST /predict (features, model, metrics, prediction log). Attacks are injected at an elevated rate so detection is visible within minutes. Each user's first 3 days of normal activity are pre-loaded into the feature store as history (not scored or counted). Hidden labels stay in memory for the scoreboard.", "POST /live/simulate"],
+  mlflow: ["Experiment tracking and the model registry. Training registers each candidate; the champion alias is moved only when a challenger beats it on the same test window.", "MLflow 3, registry alias champion"],
+  retrain: ["Prefect flow retrain_on_drift: check drift, retrain, promote through champion and challenger, then hot-reload the API. The light shows whether a Prefect API is reachable; this demo stack does not run one by default.", "Prefect 3"],
+  drift: ["Population Stability Index on every feature and on the model's scores, comparing the latest logged predictions with the first ones. Retraining is recommended when the share of drifted features (PSI > 0.2) exceeds the configured limit or the score PSI exceeds 0.25.", "fraudshield.monitoring.drift"],
+  prometheus: ["Scrapes the API's /metrics: prediction counts by outcome, latency histogram, score histogram and the live model version. Alert rules cover API down, p99 latency, fraud-rate spikes and no traffic.", "Prometheus 3"],
+  grafana: ["Provisioned FraudShield dashboard on top of Prometheus: latency p50/p99, throughput, fraud rate and score distribution.", "Grafana 12"],
+};
+const drawer = $("#drawer"), scrim = $("#scrim");
+function openDrawer(title, html) {
+  $("#drawer-title").textContent = title;
+  $("#drawer-body").innerHTML = html;
+  drawer.classList.add("open"); scrim.classList.add("open");
+  drawer.setAttribute("aria-hidden", "false");
+  if (!drawer.contains(document.activeElement)) $("#drawer-close").focus();
+}
+function closeDrawer() {
+  drawer.classList.remove("open"); scrim.classList.remove("open");
+  drawer.setAttribute("aria-hidden", "true"); state.openNode = null;
+}
+$("#drawer-close").addEventListener("click", closeDrawer);
+scrim.addEventListener("click", closeDrawer);
+document.addEventListener("keydown", ev => { if (ev.key === "Escape") closeDrawer(); });
+
+function openNode(id, refresh) {
+  if (refresh && !drawer.classList.contains("open")) return;
+  state.openNode = id;
+  const c = state.status && state.status.components[id];
+  const [what, tech] = NODE_INFO[id];
+  const sm = state.summary;
+  const kv = [];
+  if (c) {
+    kv.push(["Status", c.status.replace("_", " ")], ["Evidence", c.probe], ["Detail", c.detail]);
+    if (c.latency_ms != null) kv.push(["Probe latency", c.latency_ms + " ms"]);
+  }
+  if (id === "model" && state.model) kv.push(["Source", state.model.source], ["Features", state.model.feature_names.length]);
+  if ((id === "model" || id === "features") && sm) kv.push(["p50 / p99 (30 s)", `${fmt.ms(sm.traffic.latency_p50_ms)} / ${fmt.ms(sm.traffic.latency_p99_ms)}`], ["Scored since start", fmt.int(sm.traffic.total_scored)]);
+  if (id === "decision" && sm) kv.push(["Flagged since start", fmt.int(sm.traffic.total_flagged)], ["Flagged share (30 s)", fmt.pct(sm.traffic.alert_rate, 2)]);
+  if (["producer", "kafka", "consumer", "alerts"].includes(id) && sm) kv.push(["Stream records seen", fmt.int(sm.stream.records_seen)], ["Stream rate (10 s)", fmt.rate(sm.stream.rate) + " /s"], ["Last stream record", sm.stream.last_seen_s == null ? "never" : sm.stream.last_seen_s + " s ago"]);
+  if (id === "simulator" && sm) { const s = sm.simulator; kv.push(["Running", s.running ? "yes" : "no"], ["Rate", s.rate + " txn/s"], ["Attacked users", fmt.pct(s.victim_rate, 0)], ["Amount multiplier", "×" + s.amount_shift], ["Sent this run", fmt.int(s.sent)]); }
+  if (id === "drift" && state.drift) { const d = state.drift; kv.push(["Window", `${d.window} vs ${d.window}`], ["Logged predictions", fmt.int(d.total_seen)], ["Score PSI", d.prediction_psi == null ? "–" : d.prediction_psi.toFixed(3)], ["Verdict", d.status]); if (d.reasons && d.reasons.length) kv.push(["Reasons", d.reasons.join("; ")]); }
+  if (id === "features" || id === "model") kv.push(["Log file", sm ? sm.log.path : "–"]);
+  openDrawer(NODES[id].title, `<p>${esc(what)}</p><h4>Technology</h4><p>${esc(tech)}</p><h4>Live</h4><div class="kv">${kv.map(([k, v]) => `<span>${esc(k)}</span><span>${esc(v)}</span>`).join("")}</div>`);
+}
+
+async function openExplain(rec) {
+  state.openNode = null;
+  openDrawer("Why this score", `<p>Loading explanation for ${esc(rec.id)}…</p>`);
+  let d;
+  try { d = await getJSON(BASE + "/explain/" + encodeURIComponent(rec.id) + "?top_k=10"); }
+  catch (e) { $("#drawer-body").innerHTML = `<p>No explanation available: this transaction is no longer in the recent window of the server.</p>`; return; }
+  const o = outcome(rec);
+  const head = `<div class="kv">
+    <span>Transaction</span><span>${esc(d.transaction_id)}</span>
+    <span>Account</span><span>${esc(rec.user)}</span>
+    <span>Amount</span><span>${fmt.usd(rec.amount)} ${esc(rec.type)}</span>
+    <span>P(fraud)</span><span>${fmt.p(d.fraud_probability)} (threshold ${fmt.p(d.threshold)})</span>
+    <span>Decision</span><span>${d.is_fraud ? "Flagged" : "Passed"}</span>
+    <span>Ground truth</span><span>${esc(o.txt)}</span>
+  </div>`;
+  if (!d.contributions.length) { $("#drawer-body").innerHTML = head + `<p style="margin-top:14px">${esc(d.detail || "No contributions available.")}</p>`; return; }
+  const mx = Math.max(...d.contributions.map(c => Math.abs(c.contribution)), 0.01);
+  const bars = d.contributions.map(c => {
+    const w = Math.abs(c.contribution) / mx * 50;
+    return `<div class="crow"><span class="lbl">${esc(c.label)}<small>${esc(featValue(c.feature, c.value))}</small></span>
+      <span class="axis"><i class="${c.contribution >= 0 ? "pos" : "neg"}" style="width:${w.toFixed(1)}%"></i></span>
+      <span class="val">${c.contribution >= 0 ? "+" : ""}${c.contribution.toFixed(2)}</span></div>`;
+  }).join("");
+  $("#drawer-body").innerHTML = head + `
+    <h4>Feature contributions (log-odds; right pushes toward fraud, left toward legit)</h4>
+    <div class="contrib">${bars}</div>
+    <p class="note">Method: ${esc(d.method)}. Base value ${d.base_value.toFixed(2)}. Recomputed from the logged feature vector with model v${esc(d.explained_with_model_version)}${d.logged_model_version !== d.explained_with_model_version ? ` (scored by v${esc(d.logged_model_version)})` : ""}.</p>`;
+}
+
+/* ------------------------------------------------------------------ controls */
+async function simulate(action) {
+  const body = { action, rate: state.simRate, amount_shift: $("#drift-toggle").checked ? 3 : 1 };
+  try {
+    await getJSON(BASE + "/simulate", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  } catch (e) { alert("Simulator request failed: " + e.message); }
+  pollSummary(); pollStatus();
+}
+$("#sim-btn").addEventListener("click", () => simulate(state.summary && state.summary.simulator.running ? "stop" : "start"));
+$$("#rate button").forEach(bn => bn.addEventListener("click", () => {
+  state.simRate = Number(bn.dataset.rate);
+  $$("#rate button").forEach(x => x.setAttribute("aria-pressed", String(x === bn)));
+  if (state.summary && state.summary.simulator.running) simulate("start");
+}));
+$("#drift-toggle").addEventListener("change", () => { if (state.summary && state.summary.simulator.running) simulate("start"); });
+$$(".feed-tools .seg button").forEach(bn => bn.addEventListener("click", () => {
+  state.filter = bn.dataset.filter;
+  $$(".feed-tools .seg button").forEach(x => x.setAttribute("aria-pressed", String(x === bn)));
+  rebuildFeed();
+}));
+$("#pause-btn").addEventListener("click", ev => {
+  state.paused = !state.paused;
+  ev.target.setAttribute("aria-pressed", String(state.paused));
+  ev.target.textContent = state.paused ? "Resume feed" : "Pause feed";
+});
+const tip = $("#tip");
+document.addEventListener("mousemove", ev => {
+  const tgt = ev.target.closest("[data-tip]");
+  if (!tgt) { tip.style.display = "none"; return; }
+  tip.textContent = tgt.dataset.tip; tip.style.display = "block";
+  tip.style.left = Math.min(ev.clientX + 14, innerWidth - 270) + "px"; tip.style.top = ev.clientY + 14 + "px";
+});
+
+/* ------------------------------------------------------------------ boot */
+buildMap();
+connect();
+pollModel(); pollStatus(); pollSummary(); pollDrift();
+setInterval(pollSummary, 1000);
+setInterval(pollStatus, 3000);
+setInterval(pollDrift, 10000);
+setInterval(pollModel, 30000);
+setInterval(checkConn, 1000);
+requestAnimationFrame(animate);
+requestAnimationFrame(renderFeed);
+</script>
+</body>
+</html>

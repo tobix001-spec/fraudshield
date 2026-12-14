@@ -87,3 +87,33 @@ Look at real-world fraud ops / streaming pipeline dashboards (e.g. Stripe Radar 
 Grafana streaming panels, Confluent Control Center, Datadog service maps) and the UX patterns for
 alert triage, explanation display (reason codes) and live flow animation. Summarise the 5–8
 patterns adopted in `docs/LIVE_DASHBOARD_PLAN.md §6`.
+
+## 6. Research: patterns adopted (Live Dashboard Agent)
+
+Sources reviewed: Stripe Radar review queue and risk-insights docs, Datadog Service Map and
+Data Streams Monitoring docs, Grafana Live docs and community reports on live-panel stalls.
+
+1. **Health-coloured service map with directional traffic (Datadog Service Map).** Nodes are
+   real components; the border and light carry health state; edges animate only when real
+   requests flow. Packets are real records from the prediction log (sampled to 30/s); flagged
+   ones are red. Simulator traffic enters the API directly and never pretends to pass Kafka.
+2. **Producer / queue / consumer roles in the topology (Datadog Data Streams Monitoring).** The
+   map separates the streaming lane (producer, Kafka, consumer, alerts topic) from the scoring
+   API group and the control-plane rail (MLflow, drift, retrain, Prometheus, Grafana).
+3. **Distinct "down" vs "not running" (honest status).** A failed probe for a component never
+   seen up in this process is grey/dashed "not running"; if it was up earlier it turns red
+   "down". Producer/consumer health has no endpoint, so it is shown as *inferred* from stream
+   records in the log, and the drawer says so.
+4. **Risk score plus the signals behind it (Stripe Radar risk insights).** Flagged rows list the
+   top 3 TreeSHAP contributions as reason chips; "Show all insights" becomes a click-through
+   drawer with a diverging contribution chart (log-odds, fraud right / legit left).
+5. **Explain the misses too.** Missed fraud (simulated ground truth) is highlighted in orange
+   with "Looked legit because…" chips: the most negative contributions.
+6. **Prioritised triage view (Stripe review queue).** A "Flagged and missed" filter turns the
+   live feed into a review list, rebuilt from the last 3,000 received records.
+7. **Staleness made visible (Grafana Live stall reports).** A heartbeat every 5 s; no message for
+   12 s shows a "connection lost" banner, freezes and greys the page, and states when the numbers
+   stopped. EventSource reconnects every 3 s.
+8. **Label every number's source and window.** Each panel names its endpoint and window
+   (lifetime vs last 30 s; simulated vs stream); the mode badge says where the traffic comes
+   from, avoiding the "live and non-live data mixed" confusion Grafana users report.
