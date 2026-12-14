@@ -27,13 +27,28 @@ class UserState:
     merchants: list[str] = field(default_factory=list)
     devices: list[str] = field(default_factory=list)
     countries: list[str] = field(default_factory=list)
+    # --- v2 fields (stealth-fraud features). Old JSON without them still loads (from_json).
+    # Welford running mean / M2 of log1p(amount); own count so pre-v2 states restart cleanly.
+    n_log_amt: int = 0
+    log_amt_mean: float = 0.0
+    log_amt_m2: float = 0.0
+    max_amount: float = 0.0
+    # Txn count per merchant; keys mirror `merchants` (evicted together).
+    merchant_counts: dict[str, int] = field(default_factory=dict)
+    type_counts: dict[str, int] = field(default_factory=dict)
 
     def to_json(self) -> str:
         return json.dumps(asdict(self), separators=(",", ":"))
 
     @classmethod
     def from_json(cls, raw: str | bytes) -> UserState:
-        return cls(**json.loads(raw))
+        data = json.loads(raw)
+        if "merchant_counts" not in data:  # pre-v2 state: every known merchant seen once
+            data["merchant_counts"] = dict.fromkeys(data.get("merchants", []), 1)
+        if "max_amount" not in data:  # best available evidence: the last 24 h
+            data["max_amount"] = max((a for _, a in data.get("recent", [])), default=0.0)
+        known = cls.__dataclass_fields__
+        return cls(**{k: v for k, v in data.items() if k in known})
 
 
 class StateStore(Protocol):
@@ -44,6 +59,9 @@ class StateStore(Protocol):
 
 class InMemoryStateStore:
     def __init__(self) -> None:
+        # Global (all-user) merchant popularity, kept apart from the per-user states.
+        self._merchant_counts: dict[str, int] = {}
+        self._merchant_total = 0
         self._data: dict[str, UserState] = {}
 
     def get(self, user_id: str) -> UserState:
@@ -54,6 +72,13 @@ class InMemoryStateStore:
 
     def __len__(self) -> int:
         return len(self._data)
+
+    def incr_merchant(self, merchant_id: str) -> tuple[int, int]:
+        """Count one txn at `merchant_id`; return (merchant, all) counts BEFORE it."""
+        before = self._merchant_counts.get(merchant_id, 0), self._merchant_total
+        self._merchant_counts[merchant_id] = before[0] + 1
+        self._merchant_total += 1
+        return before
 
 
 class RedisStateStore:
@@ -84,3 +109,18 @@ class RedisStateStore:
 
     def ping(self) -> bool:
         return bool(self._r.ping())
+
+    MERCHANT_KEY_PREFIX = "fs:merchant:"
+    MERCHANT_TOTAL_KEY = "fs:merchants:total"
+
+    def incr_merchant(self, merchant_id: str) -> tuple[int, int]:
+        """Count one txn at `merchant_id`; return (merchant, all) counts BEFORE it.
+
+        Global counters (not per user, no TTL) under their own keys; INCR is atomic, so
+        concurrent workers each get a distinct, exact "before" count.
+        """
+        pipe = self._r.pipeline(transaction=True)
+        pipe.incr(self.MERCHANT_KEY_PREFIX + merchant_id)
+        pipe.incr(self.MERCHANT_TOTAL_KEY)
+        merchant_after, total_after = pipe.execute()
+        return int(merchant_after) - 1, int(total_after) - 1

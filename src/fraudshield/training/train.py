@@ -104,8 +104,10 @@ def time_split(
     return split
 
 
-def xy(df: pd.DataFrame) -> tuple[pd.DataFrame, pd.Series]:
-    return df[FEATURE_NAMES].astype("float64"), df[LABEL_COLUMN].astype(int)
+def xy(df: pd.DataFrame, feature_names: list[str] | None = None) -> tuple[pd.DataFrame, pd.Series]:
+    """(X, y). `feature_names` defaults to the served FEATURE_NAMES (A/B runs pass a subset)."""
+    cols = FEATURE_NAMES if feature_names is None else feature_names
+    return df[cols].astype("float64"), df[LABEL_COLUMN].astype(int)
 
 
 # --------------------------------------------------------------------------- models
