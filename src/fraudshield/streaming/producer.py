@@ -145,14 +145,19 @@ def load_source(
 
 
 def rebase_timestamps(df: pd.DataFrame, now: datetime | None = None) -> pd.DataFrame:
-    """Shift timestamps by a constant so the earliest event happens at `now` (UTC)."""
+    """Shift timestamps by a whole number of days so the earliest event lands in the 24 h
+    window ending at `now` (UTC).
+
+    Shifting by whole days keeps every event's time-of-day, so `hour_of_day` / `is_night`
+    features match the distribution the model was trained on. Gaps between events are kept.
+    """
     if df.empty:
         return df.copy()
     now_ts = pd.Timestamp(now if now is not None else datetime.now(UTC))
     now_ts = now_ts.tz_localize("UTC") if now_ts.tzinfo is None else now_ts.tz_convert("UTC")
     out = df.copy()
     ts = pd.to_datetime(out["timestamp"], utc=True)
-    out["timestamp"] = ts + (now_ts - ts.min())
+    out["timestamp"] = ts + pd.Timedelta((now_ts - ts.min()).days, unit="D")
     return out
 
 

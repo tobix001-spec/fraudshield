@@ -120,6 +120,11 @@ services:
       FRAUDSHIELD_ARTIFACTS_DIR: /app/artifacts
       FRAUDSHIELD_DATA_DIR: /app/data
       FRAUDSHIELD_PREDICTION_LOG_PATH: /app/data/predictions.jsonl
+      # Health probes for the /live/ control-room page (service names inside the compose network)
+      FRAUDSHIELD_KAFKA_HEALTH_ADDR: kafka:29092
+      FRAUDSHIELD_MLFLOW_URL: http://mlflow:5000
+      FRAUDSHIELD_PROMETHEUS_URL: http://prometheus:9090
+      FRAUDSHIELD_GRAFANA_URL: http://grafana:3000
     volumes:
       - ./artifacts:/app/artifacts:ro
       - ./data:/app/data

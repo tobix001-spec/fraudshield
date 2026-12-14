@@ -185,12 +185,15 @@ def test_replay_pacer_compresses_gaps() -> None:
 def test_rebase_time_shifts_to_now_preserving_gaps(txns: pd.DataFrame) -> None:
     now = datetime(2027, 6, 1, 12, 0, tzinfo=UTC)
     out = rebase_timestamps(txns, now)
-    assert out["timestamp"].min() == pd.Timestamp(now)
+    first = out["timestamp"].min()
+    assert pd.Timestamp(now) - pd.Timedelta(days=1) < first <= pd.Timestamp(now)
+    # whole-day shift: time of day (hour_of_day feature) is preserved for every event
+    assert (out["timestamp"].dt.hour == pd.to_datetime(txns["timestamp"], utc=True).dt.hour).all()
     pd.testing.assert_series_equal(out["timestamp"].diff(), txns["timestamp"].diff())
     assert out is not txns
     # naive datetimes are treated as UTC
     naive = rebase_timestamps(txns, now.replace(tzinfo=None))
-    assert naive["timestamp"].min() == pd.Timestamp(now)
+    assert naive["timestamp"].min() == first
 
 
 def test_rebase_time_does_not_mutate_input(txns: pd.DataFrame) -> None:
