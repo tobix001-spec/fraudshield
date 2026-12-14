@@ -104,12 +104,6 @@ class RedisStateStore:
         raw = self._r.get(self._key(user_id))
         return UserState.from_json(raw) if raw else UserState()
 
-    def put(self, user_id: str, state: UserState) -> None:
-        self._r.set(self._key(user_id), state.to_json(), ex=self._ttl)
-
-    def ping(self) -> bool:
-        return bool(self._r.ping())
-
     MERCHANT_KEY_PREFIX = "fs:merchant:"
     MERCHANT_TOTAL_KEY = "fs:merchants:total"
 
@@ -124,3 +118,9 @@ class RedisStateStore:
         pipe.incr(self.MERCHANT_TOTAL_KEY)
         merchant_after, total_after = pipe.execute()
         return int(merchant_after) - 1, int(total_after) - 1
+
+    def put(self, user_id: str, state: UserState) -> None:
+        self._r.set(self._key(user_id), state.to_json(), ex=self._ttl)
+
+    def ping(self) -> bool:
+        return bool(self._r.ping())
