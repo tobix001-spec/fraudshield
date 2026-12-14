@@ -1,0 +1,62 @@
+# FraudShield scoring API
+#   docker build -f infra/docker/Dockerfile.api -t fraudshield-api .     (context = repo root)
+#   docker run -p 8000:8000 -v "$PWD/artifacts:/app/artifacts:ro" fraudshield-api
+
+# ---------------------------------------------------------------- builder
+FROM python:3.11-slim AS builder
+
+ENV PIP_NO_CACHE_DIR=1 \
+    PIP_DISABLE_PIP_VERSION_CHECK=1 \
+    PYTHONDONTWRITEBYTECODE=1
+
+RUN python -m venv /opt/venv
+ENV PATH="/opt/venv/bin:$PATH"
+WORKDIR /build
+
+# 1) Dependencies only (cached unless pyproject changes): install against a stub package.
+COPY pyproject.toml README.md ./
+RUN mkdir -p src/fraudshield && touch src/fraudshield/__init__.py \
+ && pip install --upgrade pip \
+ && pip install ".[serving,ml]"
+# xgboost pulls the multi-GPU NCCL wheel (~200 MB); CPU inference never loads it.
+RUN pip uninstall -y nvidia-nccl-cu12 || true
+
+# 2) The actual package.
+COPY src ./src
+RUN pip install --no-deps --force-reinstall . \
+ && find /opt/venv -type d -name "__pycache__" -prune -exec rm -rf {} + \
+ && find /opt/venv -type d \( -name "tests" -o -name "test" \) -path "*/site-packages/*" -prune -exec rm -rf {} +
+
+# ---------------------------------------------------------------- runtime
+FROM python:3.11-slim AS runtime
+
+# libgomp1: OpenMP runtime required by LightGBM / XGBoost.
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends libgomp1 \
+ && rm -rf /var/lib/apt/lists/*
+
+RUN groupadd --system --gid 10001 app \
+ && useradd --system --uid 10001 --gid app --home-dir /app --shell /usr/sbin/nologin app
+
+COPY --from=builder /opt/venv /opt/venv
+
+ENV PATH="/opt/venv/bin:$PATH" \
+    PYTHONUNBUFFERED=1 \
+    PYTHONDONTWRITEBYTECODE=1 \
+    FRAUDSHIELD_ARTIFACTS_DIR=/app/artifacts \
+    FRAUDSHIELD_DATA_DIR=/app/data \
+    FRAUDSHIELD_PREDICTION_LOG_PATH=/app/data/predictions.jsonl \
+    FRAUDSHIELD_MODEL_SOURCE=local \
+    FRAUDSHIELD_LOG_LEVEL=INFO \
+    MLFLOW_CACHE_DIR=/tmp
+
+WORKDIR /app
+RUN mkdir -p /app/artifacts /app/data && chown -R app:app /app
+USER app
+
+EXPOSE 8000
+
+HEALTHCHECK --interval=15s --timeout=3s --start-period=20s --retries=3 \
+  CMD python -c "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=2).status == 200 else 1)"
+
+CMD ["uvicorn", "fraudshield.serving.app:app", "--host", "0.0.0.0", "--port", "8000", "--no-access-log"]
