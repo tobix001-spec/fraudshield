@@ -12,12 +12,10 @@ FRAUDSHIELD_PREDICTION_LOG_PATH. Extra serving-only env vars:
 
 from __future__ import annotations
 
-import hashlib
 import json
 import logging
 import os
 import sys
-import threading
 import time
 from collections.abc import AsyncGenerator, Sequence
 from contextlib import asynccontextmanager
@@ -34,7 +32,9 @@ from fraudshield.features import (
     FeatureComputer,
     InMemoryStateStore,
     RedisStateStore,
+    StateLockError,
     StateStore,
+    user_lock,
 )
 from fraudshield.schemas import PredictionLogRecord, PredictionResponse, Transaction
 from fraudshield.serving.live import router as live_router
@@ -83,17 +83,6 @@ def configure_logging(level: str | None = None) -> None:
 
 
 # --------------------------------------------------------------------------- helpers
-class _UserLocks:
-    """Striped locks so get->compute->put for one user is atomic within this process."""
-
-    def __init__(self, n_stripes: int = 64) -> None:
-        self._locks = [threading.Lock() for _ in range(n_stripes)]
-
-    def __call__(self, user_id: str) -> threading.Lock:
-        digest = hashlib.blake2b(user_id.encode(), digest_size=4).digest()
-        return self._locks[int.from_bytes(digest, "little") % len(self._locks)]
-
-
 def build_state_store(settings: Settings) -> StateStore:
     if settings.redis_url:
         return RedisStateStore(settings.redis_url)
@@ -116,10 +105,11 @@ class _Services:
         self.store = store
         self.metrics = metrics
         self.prediction_log = prediction_log
-        self.user_locks = _UserLocks()
 
     def compute_features(self, txn: Transaction) -> dict[str, float]:
-        with self.user_locks(txn.user_id):
+        # Per-user lock held by the store (Redis-side for RedisStateStore), so the
+        # get -> compute -> put cycle is atomic across threads, workers and replicas.
+        with user_lock(self.store, txn.user_id):
             return FeatureComputer.compute_and_update(txn, self.store)
 
     def score(self, txns: Sequence[Transaction]) -> list[PredictionResponse]:
@@ -222,6 +212,14 @@ def create_app(
     async def _model_not_loaded(_: Request, exc: ModelNotLoadedError) -> JSONResponse:
         return JSONResponse(status_code=503, content={"detail": str(exc)})
 
+    @app.exception_handler(StateLockError)
+    async def _state_lock_error(_: Request, exc: StateLockError) -> JSONResponse:
+        # Heavy contention on one user (or an expired lock): nothing was written, retry is safe.
+        logger.warning("state lock error", extra={"error": str(exc)})
+        return JSONResponse(
+            status_code=503, content={"detail": str(exc)}, headers={"Retry-After": "1"}
+        )
+
     # ---------------------------------------------------------------- scoring
     @app.post("/predict", response_model=PredictionResponse, tags=["scoring"])
     def predict(txn: Transaction, request: Request) -> PredictionResponse:
@@ -307,6 +305,9 @@ def create_app(
         return {"status": "reloaded", "previous_version": previous, **svc.model.info()}
 
     app.include_router(live_router)  # /live: Pipeline Control Room dashboard
+    from fraudshield.copilot.router import router as copilot_router
+
+    app.include_router(copilot_router)  # /copilot: AI investigation copilot (async, off /predict)
 
     @app.get("/", include_in_schema=False)
     def root() -> RedirectResponse:

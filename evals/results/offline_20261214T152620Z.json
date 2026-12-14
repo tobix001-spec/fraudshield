@@ -1,0 +1,5653 @@
+{
+  "provider": "offline",
+  "model": null,
+  "prompt_version": "offline-rules-v1",
+  "effort": null,
+  "judge_model": null,
+  "judge_cost_usd": null,
+  "scoring_model_version": "1",
+  "scoring_model_type": "xgboost",
+  "golden_set": "evals\\golden_cases.jsonl",
+  "run_at": "2026-12-14T15:26:20.468904+00:00",
+  "wall_time_s": 1.6,
+  "metrics": {
+    "n_cases": 50,
+    "n_errors": 0,
+    "action_agreement": 0.68,
+    "acceptable_agreement": 0.88,
+    "fraud_escalation_recall": 0.8125,
+    "model_flag_recall": 0.625,
+    "legit_false_block_rate": 0.0,
+    "legit_allow_rate": 0.6111111111111112,
+    "faithfulness": 1.0,
+    "fully_faithful_cases": 1.0,
+    "invented_features": 0,
+    "citation_validity": 1.0,
+    "citation_retrieved_rate": 0.71,
+    "playbook_citation_rate": 0.84375,
+    "provider_report_rate": 1.0,
+    "fallback_rate": 0.0,
+    "retry_rate": 0.0,
+    "schema_failure_rate": null,
+    "guardrail_rejections": 0,
+    "latency_ms_p50": 19.3,
+    "latency_ms_p95": 20.455,
+    "latency_ms_mean": 31.266,
+    "llm_turns_mean": 0.0,
+    "cost_usd_per_case": 0.0,
+    "cost_usd_total": 0.0,
+    "tokens_per_case": {
+      "input_tokens": 0.0,
+      "output_tokens": 0.0,
+      "cache_read_input_tokens": 0.0,
+      "cache_creation_input_tokens": 0.0
+    },
+    "by_group": {
+      "account_takeover": {
+        "n": 12,
+        "action_agreement": 0.5833333333333334,
+        "acceptable_agreement": 0.8333333333333334,
+        "actions": {
+          "block": 7,
+          "allow": 2,
+          "review": 3
+        },
+        "model_flagged": 0.6666666666666666
+      },
+      "card_testing": {
+        "n": 12,
+        "action_agreement": 1.0,
+        "acceptable_agreement": 1.0,
+        "actions": {
+          "block": 12
+        },
+        "model_flagged": 1.0
+      },
+      "hard_legit": {
+        "n": 12,
+        "action_agreement": 0.4166666666666667,
+        "acceptable_agreement": 1.0,
+        "actions": {
+          "allow": 5,
+          "review": 7
+        },
+        "model_flagged": 0.0
+      },
+      "legit": {
+        "n": 6,
+        "action_agreement": 1.0,
+        "acceptable_agreement": 1.0,
+        "actions": {
+          "allow": 6
+        },
+        "model_flagged": 0.0
+      },
+      "stealth": {
+        "n": 8,
+        "action_agreement": 0.5,
+        "acceptable_agreement": 0.5,
+        "actions": {
+          "review": 4,
+          "allow": 4
+        },
+        "model_flagged": 0.0
+      }
+    }
+  },
+  "cases": [
+    {
+      "case_id": "g001",
+      "category": "fraud",
+      "pattern": "account_takeover",
+      "detail": "burst",
+      "expected_action": "block",
+      "acceptable_actions": [
+        "block",
+        "review"
+      ],
+      "action": "block",
+      "exact": true,
+      "acceptable": true,
+      "suspected_pattern": "account_takeover",
+      "fraud_probability": 0.9997,
+      "flagged": true,
+      "produced_by": "offline",
+      "fallback_reason": null,
+      "attempts": 0,
+      "rejections": 0,
+      "schema_failures": 0,
+      "rejection_errors": [],
+      "faithfulness": 1.0,
+      "invented_features": 0,
+      "n_evidence": 8,
+      "n_citations": 4,
+      "valid_citations": 4,
+      "retrieved_citations": 2,
+      "playbook_cited": true,
+      "latency_ms": 612.1,
+      "llm_turns": 0,
+      "tool_calls": 5,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "cache_creation_input_tokens": 0
+      },
+      "cost_usd": 0.0,
+      "report": {
+        "summary": "CASH_OUT of 228.71 scored 1.000 (threshold 0.384, flagged). Behaviour matches account takeover; 3 independent risk indicator(s). Recommended action: block.",
+        "suspected_pattern": "account_takeover",
+        "evidence": [
+          {
+            "claim": "Model score 1.000 is above the decision threshold 0.384",
+            "source_tool": "get_transaction",
+            "feature": "fraud_probability",
+            "value": 0.9997
+          },
+          {
+            "claim": "New merchant with an amount 3.2x the user's average",
+            "source_tool": "get_transaction",
+            "feature": "amount_to_avg_ratio",
+            "value": 3.2481
+          },
+          {
+            "claim": "TRANSFER/CASH_OUT at 3.2x the user's average amount",
+            "source_tool": "get_transaction",
+            "feature": "amount_to_avg_ratio",
+            "value": 3.2481
+          },
+          {
+            "claim": "100% of the most similar labelled cases are fraud",
+            "source_tool": "find_similar_cases",
+            "feature": "similar_fraud_share",
+            "value": 1.0
+          },
+          {
+            "claim": "Abroad (country is not home) = 1 pushes the score towards fraud (+5.48 log-odds)",
+            "source_tool": "explain_prediction",
+            "feature": "is_foreign",
+            "value": 5.4793
+          },
+          {
+            "claim": "Time since previous txn = 930 pushes the score towards fraud (+2.19 log-odds)",
+            "source_tool": "explain_prediction",
+            "feature": "seconds_since_last_txn",
+            "value": 2.1881
+          },
+          {
+            "claim": "New merchant for user = 1 pushes the score towards fraud (+1.67 log-odds)",
+            "source_tool": "explain_prediction",
+            "feature": "is_new_merchant",
+            "value": 1.668
+          },
+          {
+            "claim": "10 earlier logged transactions, average amount 72.43, 1 flagged",
+            "source_tool": "get_user_history",
+            "feature": "history_avg_amount",
+            "value": 72.427
+          }
+        ],
+        "policy_citations": [
+          {
+            "id": "escalation_policy#decision-matrix",
+            "reason": "action rules"
+          },
+          {
+            "id": "playbook_account_takeover#recommended-response",
+            "reason": "pattern playbook"
+          },
+          {
+            "id": "legitimate_patterns#new-phone",
+            "reason": "retrieved for this case"
+          },
+          {
+            "id": "playbook_account_takeover#common-false-positives",
+            "reason": "retrieved for this case"
+          }
+        ],
+        "recommended_action": "block",
+        "confidence": 0.95,
+        "uncertainty_notes": [
+          "Rule-based report (offline, no LLM): fixed escalation-policy rules, no judgement.",
+          "Similar-case labels come from simulated data; live traffic has no labels."
+        ],
+        "label": "offline (no LLM)"
+      }
+    },
+    {
+      "case_id": "g002",
+      "category": "fraud",
+      "pattern": "account_takeover",
+      "detail": "burst",
+      "expected_action": "block",
+      "acceptable_actions": [
+        "block",
+        "review"
+      ],
+      "action": "allow",
+      "exact": false,
+      "acceptable": false,
+      "suspected_pattern": "none",
+      "fraud_probability": 0.0004,
+      "flagged": false,
+      "produced_by": "offline",
+      "fallback_reason": null,
+      "attempts": 0,
+      "rejections": 0,
+      "schema_failures": 0,
+      "rejection_errors": [],
+      "faithfulness": 1.0,
+      "invented_features": 0,
+      "n_evidence": 6,
+      "n_citations": 4,
+      "valid_citations": 4,
+      "retrieved_citations": 3,
+      "playbook_cited": true,
+      "latency_ms": 19.7,
+      "llm_turns": 0,
+      "tool_calls": 5,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "cache_creation_input_tokens": 0
+      },
+      "cost_usd": 0.0,
+      "report": {
+        "summary": "CASH_OUT of 69.46 scored 0.000 (threshold 0.384, not flagged). Behaviour matches no known fraud pattern; 1 independent risk indicator(s). Recommended action: allow.",
+        "suspected_pattern": "none",
+        "evidence": [
+          {
+            "claim": "Model score 0.000 is below the decision threshold 0.384",
+            "source_tool": "get_transaction",
+            "feature": "fraud_probability",
+            "value": 0.0004
+          },
+          {
+            "claim": "60% of the most similar labelled cases are fraud",
+            "source_tool": "find_similar_cases",
+            "feature": "similar_fraud_share",
+            "value": 0.6
+          },
+          {
+            "claim": "Amount vs user's average = 0.8262 pushes the score towards legitimate (-2.52 log-odds)",
+            "source_tool": "explain_prediction",
+            "feature": "amount_to_avg_ratio",
+            "value": -2.5214
+          },
+          {
+            "claim": "Abroad (country is not home) = 0 pushes the score towards legitimate (-1.65 log-odds)",
+            "source_tool": "explain_prediction",
+            "feature": "is_foreign",
+            "value": -1.6547
+          },
+          {
+            "claim": "Account history length = 2 pushes the score towards legitimate (-1.50 log-odds)",
+            "source_tool": "explain_prediction",
+            "feature": "user_total_txns",
+            "value": -1.5002
+          },
+          {
+            "claim": "2 earlier logged transactions, average amount 84.07, 0 flagged",
+            "source_tool": "get_user_history",
+            "feature": "history_avg_amount",
+            "value": 84.07
+          }
+        ],
+        "policy_citations": [
+          {
+            "id": "escalation_policy#decision-matrix",
+            "reason": "action rules"
+          },
+          {
+            "id": "legitimate_patterns#big-ticket-purchases",
+            "reason": "retrieved for this case"
+          },
+          {
+            "id": "legitimate_patterns#new-phone",
+            "reason": "retrieved for this case"
+          },
+          {
+            "id": "playbook_account_takeover#common-false-positives",
+            "reason": "retrieved for this case"
+          }
+        ],
+        "recommended_action": "allow",
+        "confidence": 0.85,
+        "uncertainty_notes": [
+          "Rule-based report (offline, no LLM): fixed escalation-policy rules, no judgement.",
+          "Thin account history: amount ratios are unreliable.",
+          "Similar cases are mostly fraud but no playbook pattern matches.",
+          "Similar-case labels come from simulated data; live traffic has no labels."
+        ],
+        "label": "offline (no LLM)"
+      }
+    },
+    {
+      "case_id": "g003",
+      "category": "fraud",
+      "pattern": "account_takeover",
+      "detail": "burst",
+      "expected_action": "block",
+      "acceptable_actions": [
+        "block",
+        "review"
+      ],
+      "action": "block",
+      "exact": true,
+      "acceptable": true,
+      "suspected_pattern": "account_takeover",
+      "fraud_probability": 0.9034,
+      "flagged": true,
+      "produced_by": "offline",
+      "fallback_reason": null,
+      "attempts": 0,
+      "rejections": 0,
+      "schema_failures": 0,
+      "rejection_errors": [],
+      "faithfulness": 1.0,
+      "invented_features": 0,
+      "n_evidence": 8,
+      "n_citations": 4,
+      "valid_citations": 4,
+      "retrieved_citations": 2,
+      "playbook_cited": true,
+      "latency_ms": 19.2,
+      "llm_turns": 0,
+      "tool_calls": 5,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "cache_creation_input_tokens": 0
+      },
+      "cost_usd": 0.0,
+      "report": {
+        "summary": "CASH_OUT of 241.90 scored 0.903 (threshold 0.384, flagged). Behaviour matches account takeover; 3 independent risk indicator(s). Recommended action: block.",
+        "suspected_pattern": "account_takeover",
+        "evidence": [
+          {
+            "claim": "Model score 0.903 is above the decision threshold 0.384",
+            "source_tool": "get_transaction",
+            "feature": "fraud_probability",
+            "value": 0.9034
+          },
+          {
+            "claim": "New merchant with an amount 5.5x the user's average",
+            "source_tool": "get_transaction",
+            "feature": "amount_to_avg_ratio",
+            "value": 5.5169
+          },
+          {
+            "claim": "TRANSFER/CASH_OUT at 5.5x the user's average amount",
+            "source_tool": "get_transaction",
+            "feature": "amount_to_avg_ratio",
+            "value": 5.5169
+          },
+          {
+            "claim": "100% of the most similar labelled cases are fraud",
+            "source_tool": "find_similar_cases",
+            "feature": "similar_fraud_share",
+            "value": 1.0
+          },
+          {
+            "claim": "New merchant for user = 1 pushes the score towards fraud (+1.65 log-odds)",
+            "source_tool": "explain_prediction",
+            "feature": "is_new_merchant",
+            "value": 1.6538
+          },
+          {
+            "claim": "Hour of day (UTC) = 19 pushes the score towards legitimate (-1.28 log-odds)",
+            "source_tool": "explain_prediction",
+            "feature": "hour_of_day",
+            "value": -1.2751
+          },
+          {
+            "claim": "Abroad (country is not home) = 0 pushes the score towards legitimate (-1.01 log-odds)",
+            "source_tool": "explain_prediction",
+            "feature": "is_foreign",
+            "value": -1.0098
+          },
+          {
+            "claim": "10 earlier logged transactions, average amount 58.55, 1 flagged",
+            "source_tool": "get_user_history",
+            "feature": "history_avg_amount",
+            "value": 58.547
+          }
+        ],
+        "policy_citations": [
+          {
+            "id": "escalation_policy#decision-matrix",
+            "reason": "action rules"
+          },
+          {
+            "id": "playbook_account_takeover#recommended-response",
+            "reason": "pattern playbook"
+          },
+          {
+            "id": "legitimate_patterns#new-phone",
+            "reason": "retrieved for this case"
+          },
+          {
+            "id": "playbook_account_takeover#common-false-positives",
+            "reason": "retrieved for this case"
+          }
+        ],
+        "recommended_action": "block",
+        "confidence": 0.916,
+        "uncertainty_notes": [
+          "Rule-based report (offline, no LLM): fixed escalation-policy rules, no judgement.",
+          "Similar-case labels come from simulated data; live traffic has no labels."
+        ],
+        "label": "offline (no LLM)"
+      }
+    },
+    {
+      "case_id": "g004",
+      "category": "fraud",
+      "pattern": "account_takeover",
+      "detail": "burst",
+      "expected_action": "block",
+      "acceptable_actions": [
+        "block",
+        "review"
+      ],
+      "action": "block",
+      "exact": true,
+      "acceptable": true,
+      "suspected_pattern": "account_takeover",
+      "fraud_probability": 0.9999,
+      "flagged": true,
+      "produced_by": "offline",
+      "fallback_reason": null,
+      "attempts": 0,
+      "rejections": 0,
+      "schema_failures": 0,
+      "rejection_errors": [],
+      "faithfulness": 1.0,
+      "invented_features": 0,
+      "n_evidence": 8,
+      "n_citations": 4,
+      "valid_citations": 4,
+      "retrieved_citations": 2,
+      "playbook_cited": true,
+      "latency_ms": 19.2,
+      "llm_turns": 0,
+      "tool_calls": 5,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "cache_creation_input_tokens": 0
+      },
+      "cost_usd": 0.0,
+      "report": {
+        "summary": "TRANSFER of 1532.97 scored 1.000 (threshold 0.384, flagged). Behaviour matches account takeover; 3 independent risk indicator(s). Recommended action: block.",
+        "suspected_pattern": "account_takeover",
+        "evidence": [
+          {
+            "claim": "Model score 1.000 is above the decision threshold 0.384",
+            "source_tool": "get_transaction",
+            "feature": "fraud_probability",
+            "value": 0.9999
+          },
+          {
+            "claim": "New merchant with an amount 5.1x the user's average",
+            "source_tool": "get_transaction",
+            "feature": "amount_to_avg_ratio",
+            "value": 5.0603
+          },
+          {
+            "claim": "TRANSFER/CASH_OUT at 5.1x the user's average amount",
+            "source_tool": "get_transaction",
+            "feature": "amount_to_avg_ratio",
+            "value": 5.0603
+          },
+          {
+            "claim": "100% of the most similar labelled cases are fraud",
+            "source_tool": "find_similar_cases",
+            "feature": "similar_fraud_share",
+            "value": 1.0
+          },
+          {
+            "claim": "Abroad (country is not home) = 1 pushes the score towards fraud (+5.25 log-odds)",
+            "source_tool": "explain_prediction",
+            "feature": "is_foreign",
+            "value": 5.2526
+          },
+          {
+            "claim": "Time since previous txn = 929 pushes the score towards fraud (+2.15 log-odds)",
+            "source_tool": "explain_prediction",
+            "feature": "seconds_since_last_txn",
+            "value": 2.1544
+          },
+          {
+            "claim": "New merchant for user = 1 pushes the score towards fraud (+1.65 log-odds)",
+            "source_tool": "explain_prediction",
+            "feature": "is_new_merchant",
+            "value": 1.6531
+          },
+          {
+            "claim": "10 earlier logged transactions, average amount 324.64, 1 flagged",
+            "source_tool": "get_user_history",
+            "feature": "history_avg_amount",
+            "value": 324.637
+          }
+        ],
+        "policy_citations": [
+          {
+            "id": "escalation_policy#decision-matrix",
+            "reason": "action rules"
+          },
+          {
+            "id": "playbook_account_takeover#recommended-response",
+            "reason": "pattern playbook"
+          },
+          {
+            "id": "legitimate_patterns#new-phone",
+            "reason": "retrieved for this case"
+          },
+          {
+            "id": "playbook_account_takeover#common-false-positives",
+            "reason": "retrieved for this case"
+          }
+        ],
+        "recommended_action": "block",
+        "confidence": 0.95,
+        "uncertainty_notes": [
+          "Rule-based report (offline, no LLM): fixed escalation-policy rules, no judgement.",
+          "Similar-case labels come from simulated data; live traffic has no labels."
+        ],
+        "label": "offline (no LLM)"
+      }
+    },
+    {
+      "case_id": "g005",
+      "category": "fraud",
+      "pattern": "account_takeover",
+      "detail": "burst",
+      "expected_action": "block",
+      "acceptable_actions": [
+        "block",
+        "review"
+      ],
+      "action": "block",
+      "exact": true,
+      "acceptable": true,
+      "suspected_pattern": "account_takeover",
+      "fraud_probability": 0.9948,
+      "flagged": true,
+      "produced_by": "offline",
+      "fallback_reason": null,
+      "attempts": 0,
+      "rejections": 0,
+      "schema_failures": 0,
+      "rejection_errors": [],
+      "faithfulness": 1.0,
+      "invented_features": 0,
+      "n_evidence": 8,
+      "n_citations": 4,
+      "valid_citations": 4,
+      "retrieved_citations": 2,
+      "playbook_cited": true,
+      "latency_ms": 19.7,
+      "llm_turns": 0,
+      "tool_calls": 5,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "cache_creation_input_tokens": 0
+      },
+      "cost_usd": 0.0,
+      "report": {
+        "summary": "TRANSFER of 67.71 scored 0.995 (threshold 0.384, flagged). Behaviour matches account takeover; 3 independent risk indicator(s). Recommended action: block.",
+        "suspected_pattern": "account_takeover",
+        "evidence": [
+          {
+            "claim": "Model score 0.995 is above the decision threshold 0.384",
+            "source_tool": "get_transaction",
+            "feature": "fraud_probability",
+            "value": 0.9948
+          },
+          {
+            "claim": "New merchant with an amount 5.7x the user's average",
+            "source_tool": "get_transaction",
+            "feature": "amount_to_avg_ratio",
+            "value": 5.7316
+          },
+          {
+            "claim": "TRANSFER/CASH_OUT at 5.7x the user's average amount",
+            "source_tool": "get_transaction",
+            "feature": "amount_to_avg_ratio",
+            "value": 5.7316
+          },
+          {
+            "claim": "100% of the most similar labelled cases are fraud",
+            "source_tool": "find_similar_cases",
+            "feature": "similar_fraud_share",
+            "value": 1.0
+          },
+          {
+            "claim": "Abroad (country is not home) = 1 pushes the score towards fraud (+5.30 log-odds)",
+            "source_tool": "explain_prediction",
+            "feature": "is_foreign",
+            "value": 5.3026
+          },
+          {
+            "claim": "Time since previous txn = 159 pushes the score towards fraud (+2.56 log-odds)",
+            "source_tool": "explain_prediction",
+            "feature": "seconds_since_last_txn",
+            "value": 2.558
+          },
+          {
+            "claim": "New merchant for user = 1 pushes the score towards fraud (+1.43 log-odds)",
+            "source_tool": "explain_prediction",
+            "feature": "is_new_merchant",
+            "value": 1.4306
+          },
+          {
+            "claim": "10 earlier logged transactions, average amount 13.21, 1 flagged",
+            "source_tool": "get_user_history",
+            "feature": "history_avg_amount",
+            "value": 13.209
+          }
+        ],
+        "policy_citations": [
+          {
+            "id": "escalation_policy#decision-matrix",
+            "reason": "action rules"
+          },
+          {
+            "id": "playbook_account_takeover#recommended-response",
+            "reason": "pattern playbook"
+          },
+          {
+            "id": "legitimate_patterns#new-phone",
+            "reason": "retrieved for this case"
+          },
+          {
+            "id": "playbook_account_takeover#common-false-positives",
+            "reason": "retrieved for this case"
+          }
+        ],
+        "recommended_action": "block",
+        "confidence": 0.948,
+        "uncertainty_notes": [
+          "Rule-based report (offline, no LLM): fixed escalation-policy rules, no judgement.",
+          "Similar-case labels come from simulated data; live traffic has no labels."
+        ],
+        "label": "offline (no LLM)"
+      }
+    },
+    {
+      "case_id": "g006",
+      "category": "fraud",
+      "pattern": "account_takeover",
+      "detail": "burst",
+      "expected_action": "block",
+      "acceptable_actions": [
+        "block",
+        "review"
+      ],
+      "action": "block",
+      "exact": true,
+      "acceptable": true,
+      "suspected_pattern": "account_takeover",
+      "fraud_probability": 0.9998,
+      "flagged": true,
+      "produced_by": "offline",
+      "fallback_reason": null,
+      "attempts": 0,
+      "rejections": 0,
+      "schema_failures": 0,
+      "rejection_errors": [],
+      "faithfulness": 1.0,
+      "invented_features": 0,
+      "n_evidence": 8,
+      "n_citations": 4,
+      "valid_citations": 4,
+      "retrieved_citations": 2,
+      "playbook_cited": true,
+      "latency_ms": 19.7,
+      "llm_turns": 0,
+      "tool_calls": 5,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "cache_creation_input_tokens": 0
+      },
+      "cost_usd": 0.0,
+      "report": {
+        "summary": "TRANSFER of 402.98 scored 1.000 (threshold 0.384, flagged). Behaviour matches account takeover; 3 independent risk indicator(s). Recommended action: block.",
+        "suspected_pattern": "account_takeover",
+        "evidence": [
+          {
+            "claim": "Model score 1.000 is above the decision threshold 0.384",
+            "source_tool": "get_transaction",
+            "feature": "fraud_probability",
+            "value": 0.9998
+          },
+          {
+            "claim": "New merchant with an amount 6.8x the user's average",
+            "source_tool": "get_transaction",
+            "feature": "amount_to_avg_ratio",
+            "value": 6.7902
+          },
+          {
+            "claim": "TRANSFER/CASH_OUT at 6.8x the user's average amount",
+            "source_tool": "get_transaction",
+            "feature": "amount_to_avg_ratio",
+            "value": 6.7902
+          },
+          {
+            "claim": "100% of the most similar labelled cases are fraud",
+            "source_tool": "find_similar_cases",
+            "feature": "similar_fraud_share",
+            "value": 1.0
+          },
+          {
+            "claim": "Abroad (country is not home) = 1 pushes the score towards fraud (+4.78 log-odds)",
+            "source_tool": "explain_prediction",
+            "feature": "is_foreign",
+            "value": 4.7751
+          },
+          {
+            "claim": "Time since previous txn = 1141 pushes the score towards fraud (+2.13 log-odds)",
+            "source_tool": "explain_prediction",
+            "feature": "seconds_since_last_txn",
+            "value": 2.1272
+          },
+          {
+            "claim": "New merchant for user = 1 pushes the score towards fraud (+1.52 log-odds)",
+            "source_tool": "explain_prediction",
+            "feature": "is_new_merchant",
+            "value": 1.52
+          },
+          {
+            "claim": "10 earlier logged transactions, average amount 64.52, 1 flagged",
+            "source_tool": "get_user_history",
+            "feature": "history_avg_amount",
+            "value": 64.522
+          }
+        ],
+        "policy_citations": [
+          {
+            "id": "escalation_policy#decision-matrix",
+            "reason": "action rules"
+          },
+          {
+            "id": "playbook_account_takeover#recommended-response",
+            "reason": "pattern playbook"
+          },
+          {
+            "id": "legitimate_patterns#new-phone",
+            "reason": "retrieved for this case"
+          },
+          {
+            "id": "playbook_account_takeover#common-false-positives",
+            "reason": "retrieved for this case"
+          }
+        ],
+        "recommended_action": "block",
+        "confidence": 0.95,
+        "uncertainty_notes": [
+          "Rule-based report (offline, no LLM): fixed escalation-policy rules, no judgement.",
+          "Similar-case labels come from simulated data; live traffic has no labels."
+        ],
+        "label": "offline (no LLM)"
+      }
+    },
+    {
+      "case_id": "g007",
+      "category": "fraud",
+      "pattern": "account_takeover",
+      "detail": "burst",
+      "expected_action": "block",
+      "acceptable_actions": [
+        "block",
+        "review"
+      ],
+      "action": "review",
+      "exact": false,
+      "acceptable": true,
+      "suspected_pattern": "none",
+      "fraud_probability": 0.9999,
+      "flagged": true,
+      "produced_by": "offline",
+      "fallback_reason": null,
+      "attempts": 0,
+      "rejections": 0,
+      "schema_failures": 0,
+      "rejection_errors": [],
+      "faithfulness": 1.0,
+      "invented_features": 0,
+      "n_evidence": 7,
+      "n_citations": 4,
+      "valid_citations": 4,
+      "retrieved_citations": 3,
+      "playbook_cited": true,
+      "latency_ms": 18.8,
+      "llm_turns": 0,
+      "tool_calls": 5,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "cache_creation_input_tokens": 0
+      },
+      "cost_usd": 0.0,
+      "report": {
+        "summary": "CASH_OUT of 114.01 scored 1.000 (threshold 0.384, flagged). Behaviour matches no known fraud pattern; 2 independent risk indicator(s). Recommended action: review.",
+        "suspected_pattern": "none",
+        "evidence": [
+          {
+            "claim": "Model score 1.000 is above the decision threshold 0.384",
+            "source_tool": "get_transaction",
+            "feature": "fraud_probability",
+            "value": 0.9999
+          },
+          {
+            "claim": "New merchant with an amount 2.0x the user's average",
+            "source_tool": "get_transaction",
+            "feature": "amount_to_avg_ratio",
+            "value": 1.9702
+          },
+          {
+            "claim": "100% of the most similar labelled cases are fraud",
+            "source_tool": "find_similar_cases",
+            "feature": "similar_fraud_share",
+            "value": 1.0
+          },
+          {
+            "claim": "Abroad (country is not home) = 1 pushes the score towards fraud (+4.53 log-odds)",
+            "source_tool": "explain_prediction",
+            "feature": "is_foreign",
+            "value": 4.5303
+          },
+          {
+            "claim": "Time since previous txn = 499 pushes the score towards fraud (+2.27 log-odds)",
+            "source_tool": "explain_prediction",
+            "feature": "seconds_since_last_txn",
+            "value": 2.2667
+          },
+          {
+            "claim": "New merchant for user = 1 pushes the score towards fraud (+1.46 log-odds)",
+            "source_tool": "explain_prediction",
+            "feature": "is_new_merchant",
+            "value": 1.4624
+          },
+          {
+            "claim": "10 earlier logged transactions, average amount 81.76, 1 flagged",
+            "source_tool": "get_user_history",
+            "feature": "history_avg_amount",
+            "value": 81.759
+          }
+        ],
+        "policy_citations": [
+          {
+            "id": "escalation_policy#decision-matrix",
+            "reason": "action rules"
+          },
+          {
+            "id": "legitimate_patterns#big-ticket-purchases",
+            "reason": "retrieved for this case"
+          },
+          {
+            "id": "playbook_account_takeover#common-false-positives",
+            "reason": "retrieved for this case"
+          },
+          {
+            "id": "legitimate_patterns#new-phone",
+            "reason": "retrieved for this case"
+          }
+        ],
+        "recommended_action": "review",
+        "confidence": 0.5,
+        "uncertainty_notes": [
+          "Rule-based report (offline, no LLM): fixed escalation-policy rules, no judgement.",
+          "Similar cases are mostly fraud but no playbook pattern matches.",
+          "Similar-case labels come from simulated data; live traffic has no labels."
+        ],
+        "label": "offline (no LLM)"
+      }
+    },
+    {
+      "case_id": "g008",
+      "category": "fraud",
+      "pattern": "account_takeover",
+      "detail": "burst",
+      "expected_action": "block",
+      "acceptable_actions": [
+        "block",
+        "review"
+      ],
+      "action": "review",
+      "exact": false,
+      "acceptable": true,
+      "suspected_pattern": "account_takeover",
+      "fraud_probability": 0.2402,
+      "flagged": false,
+      "produced_by": "offline",
+      "fallback_reason": null,
+      "attempts": 0,
+      "rejections": 0,
+      "schema_failures": 0,
+      "rejection_errors": [],
+      "faithfulness": 1.0,
+      "invented_features": 0,
+      "n_evidence": 8,
+      "n_citations": 4,
+      "valid_citations": 4,
+      "retrieved_citations": 2,
+      "playbook_cited": true,
+      "latency_ms": 19.6,
+      "llm_turns": 0,
+      "tool_calls": 5,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "cache_creation_input_tokens": 0
+      },
+      "cost_usd": 0.0,
+      "report": {
+        "summary": "TRANSFER of 116.47 scored 0.240 (threshold 0.384, not flagged). Behaviour matches account takeover; 3 independent risk indicator(s). Recommended action: review.",
+        "suspected_pattern": "account_takeover",
+        "evidence": [
+          {
+            "claim": "Model score 0.240 is below the decision threshold 0.384",
+            "source_tool": "get_transaction",
+            "feature": "fraud_probability",
+            "value": 0.2402
+          },
+          {
+            "claim": "New merchant with an amount 3.9x the user's average",
+            "source_tool": "get_transaction",
+            "feature": "amount_to_avg_ratio",
+            "value": 3.8877
+          },
+          {
+            "claim": "TRANSFER/CASH_OUT at 3.9x the user's average amount",
+            "source_tool": "get_transaction",
+            "feature": "amount_to_avg_ratio",
+            "value": 3.8877
+          },
+          {
+            "claim": "50% of the most similar labelled cases are fraud",
+            "source_tool": "find_similar_cases",
+            "feature": "similar_fraud_share",
+            "value": 0.5
+          },
+          {
+            "claim": "New merchant for user = 1 pushes the score towards fraud (+1.63 log-odds)",
+            "source_tool": "explain_prediction",
+            "feature": "is_new_merchant",
+            "value": 1.627
+          },
+          {
+            "claim": "Spend in the last 24 h = 46.34 pushes the score towards legitimate (-1.39 log-odds)",
+            "source_tool": "explain_prediction",
+            "feature": "user_amount_sum_24h",
+            "value": -1.3917
+          },
+          {
+            "claim": "Time since previous txn = 436 pushes the score towards fraud (+1.17 log-odds)",
+            "source_tool": "explain_prediction",
+            "feature": "seconds_since_last_txn",
+            "value": 1.1678
+          },
+          {
+            "claim": "10 earlier logged transactions, average amount 41.77, 0 flagged",
+            "source_tool": "get_user_history",
+            "feature": "history_avg_amount",
+            "value": 41.775
+          }
+        ],
+        "policy_citations": [
+          {
+            "id": "escalation_policy#decision-matrix",
+            "reason": "action rules"
+          },
+          {
+            "id": "playbook_account_takeover#recommended-response",
+            "reason": "pattern playbook"
+          },
+          {
+            "id": "legitimate_patterns#new-phone",
+            "reason": "retrieved for this case"
+          },
+          {
+            "id": "playbook_account_takeover#common-false-positives",
+            "reason": "retrieved for this case"
+          }
+        ],
+        "recommended_action": "review",
+        "confidence": 0.5,
+        "uncertainty_notes": [
+          "Rule-based report (offline, no LLM): fixed escalation-policy rules, no judgement.",
+          "Similar-case labels come from simulated data; live traffic has no labels."
+        ],
+        "label": "offline (no LLM)"
+      }
+    },
+    {
+      "case_id": "g009",
+      "category": "fraud",
+      "pattern": "account_takeover",
+      "detail": "first txn",
+      "expected_action": "block",
+      "acceptable_actions": [
+        "block",
+        "review"
+      ],
+      "action": "allow",
+      "exact": false,
+      "acceptable": false,
+      "suspected_pattern": "none",
+      "fraud_probability": 0.0001,
+      "flagged": false,
+      "produced_by": "offline",
+      "fallback_reason": null,
+      "attempts": 0,
+      "rejections": 0,
+      "schema_failures": 0,
+      "rejection_errors": [],
+      "faithfulness": 1.0,
+      "invented_features": 0,
+      "n_evidence": 6,
+      "n_citations": 4,
+      "valid_citations": 4,
+      "retrieved_citations": 3,
+      "playbook_cited": true,
+      "latency_ms": 19.2,
+      "llm_turns": 0,
+      "tool_calls": 5,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "cache_creation_input_tokens": 0
+      },
+      "cost_usd": 0.0,
+      "report": {
+        "summary": "TRANSFER of 73.78 scored 0.000 (threshold 0.384, not flagged). Behaviour matches no known fraud pattern; 1 independent risk indicator(s). Recommended action: allow.",
+        "suspected_pattern": "none",
+        "evidence": [
+          {
+            "claim": "Model score 0.000 is below the decision threshold 0.384",
+            "source_tool": "get_transaction",
+            "feature": "fraud_probability",
+            "value": 0.0001
+          },
+          {
+            "claim": "Device never used by this account",
+            "source_tool": "get_transaction",
+            "feature": "is_new_device",
+            "value": 1.0
+          },
+          {
+            "claim": "Account history length = 1 pushes the score towards legitimate (-3.36 log-odds)",
+            "source_tool": "explain_prediction",
+            "feature": "user_total_txns",
+            "value": -3.3643
+          },
+          {
+            "claim": "New device for user = 1 pushes the score towards fraud (+2.51 log-odds)",
+            "source_tool": "explain_prediction",
+            "feature": "is_new_device",
+            "value": 2.5111
+          },
+          {
+            "claim": "Time since previous txn = 37370 pushes the score towards legitimate (-1.83 log-odds)",
+            "source_tool": "explain_prediction",
+            "feature": "seconds_since_last_txn",
+            "value": -1.8276
+          },
+          {
+            "claim": "1 earlier logged transactions, average amount 52.67, 0 flagged",
+            "source_tool": "get_user_history",
+            "feature": "history_avg_amount",
+            "value": 52.67
+          }
+        ],
+        "policy_citations": [
+          {
+            "id": "escalation_policy#decision-matrix",
+            "reason": "action rules"
+          },
+          {
+            "id": "legitimate_patterns#big-ticket-purchases",
+            "reason": "retrieved for this case"
+          },
+          {
+            "id": "legitimate_patterns#new-phone",
+            "reason": "retrieved for this case"
+          },
+          {
+            "id": "playbook_account_takeover#common-false-positives",
+            "reason": "retrieved for this case"
+          }
+        ],
+        "recommended_action": "allow",
+        "confidence": 0.85,
+        "uncertainty_notes": [
+          "Rule-based report (offline, no LLM): fixed escalation-policy rules, no judgement.",
+          "Thin account history: amount ratios are unreliable.",
+          "Similar-case labels come from simulated data; live traffic has no labels."
+        ],
+        "label": "offline (no LLM)"
+      }
+    },
+    {
+      "case_id": "g010",
+      "category": "fraud",
+      "pattern": "account_takeover",
+      "detail": "first txn",
+      "expected_action": "block",
+      "acceptable_actions": [
+        "block",
+        "review"
+      ],
+      "action": "block",
+      "exact": true,
+      "acceptable": true,
+      "suspected_pattern": "account_takeover",
+      "fraud_probability": 0.9995,
+      "flagged": true,
+      "produced_by": "offline",
+      "fallback_reason": null,
+      "attempts": 0,
+      "rejections": 0,
+      "schema_failures": 0,
+      "rejection_errors": [],
+      "faithfulness": 1.0,
+      "invented_features": 0,
+      "n_evidence": 10,
+      "n_citations": 4,
+      "valid_citations": 4,
+      "retrieved_citations": 2,
+      "playbook_cited": true,
+      "latency_ms": 19.2,
+      "llm_turns": 0,
+      "tool_calls": 5,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "cache_creation_input_tokens": 0
+      },
+      "cost_usd": 0.0,
+      "report": {
+        "summary": "CASH_OUT of 85.00 scored 1.000 (threshold 0.384, flagged). Behaviour matches account takeover; 5 independent risk indicator(s). Recommended action: block.",
+        "suspected_pattern": "account_takeover",
+        "evidence": [
+          {
+            "claim": "Model score 1.000 is above the decision threshold 0.384",
+            "source_tool": "get_transaction",
+            "feature": "fraud_probability",
+            "value": 0.9995
+          },
+          {
+            "claim": "Device never used by this account",
+            "source_tool": "get_transaction",
+            "feature": "is_new_device",
+            "value": 1.0
+          },
+          {
+            "claim": "New merchant with an amount 2.7x the user's average",
+            "source_tool": "get_transaction",
+            "feature": "amount_to_avg_ratio",
+            "value": 2.7018
+          },
+          {
+            "claim": "First transaction from this foreign country",
+            "source_tool": "get_transaction",
+            "feature": "is_new_country",
+            "value": 1.0
+          },
+          {
+            "claim": "TRANSFER/CASH_OUT at 2.7x the user's average amount",
+            "source_tool": "get_transaction",
+            "feature": "amount_to_avg_ratio",
+            "value": 2.7018
+          },
+          {
+            "claim": "100% of the most similar labelled cases are fraud",
+            "source_tool": "find_similar_cases",
+            "feature": "similar_fraud_share",
+            "value": 1.0
+          },
+          {
+            "claim": "Abroad (country is not home) = 1 pushes the score towards fraud (+5.91 log-odds)",
+            "source_tool": "explain_prediction",
+            "feature": "is_foreign",
+            "value": 5.9054
+          },
+          {
+            "claim": "New device for user = 1 pushes the score towards fraud (+3.55 log-odds)",
+            "source_tool": "explain_prediction",
+            "feature": "is_new_device",
+            "value": 3.5547
+          },
+          {
+            "claim": "Time since previous txn = 35954 pushes the score towards legitimate (-1.77 log-odds)",
+            "source_tool": "explain_prediction",
+            "feature": "seconds_since_last_txn",
+            "value": -1.7734
+          },
+          {
+            "claim": "10 earlier logged transactions, average amount 33.83, 0 flagged",
+            "source_tool": "get_user_history",
+            "feature": "history_avg_amount",
+            "value": 33.828
+          }
+        ],
+        "policy_citations": [
+          {
+            "id": "escalation_policy#decision-matrix",
+            "reason": "action rules"
+          },
+          {
+            "id": "playbook_account_takeover#recommended-response",
+            "reason": "pattern playbook"
+          },
+          {
+            "id": "legitimate_patterns#new-phone",
+            "reason": "retrieved for this case"
+          },
+          {
+            "id": "playbook_account_takeover#common-false-positives",
+            "reason": "retrieved for this case"
+          }
+        ],
+        "recommended_action": "block",
+        "confidence": 0.95,
+        "uncertainty_notes": [
+          "Rule-based report (offline, no LLM): fixed escalation-policy rules, no judgement.",
+          "Similar-case labels come from simulated data; live traffic has no labels."
+        ],
+        "label": "offline (no LLM)"
+      }
+    },
+    {
+      "case_id": "g011",
+      "category": "fraud",
+      "pattern": "account_takeover",
+      "detail": "first txn",
+      "expected_action": "block",
+      "acceptable_actions": [
+        "block",
+        "review"
+      ],
+      "action": "review",
+      "exact": false,
+      "acceptable": true,
+      "suspected_pattern": "none",
+      "fraud_probability": 0.0051,
+      "flagged": false,
+      "produced_by": "offline",
+      "fallback_reason": null,
+      "attempts": 0,
+      "rejections": 0,
+      "schema_failures": 0,
+      "rejection_errors": [],
+      "faithfulness": 1.0,
+      "invented_features": 0,
+      "n_evidence": 8,
+      "n_citations": 4,
+      "valid_citations": 4,
+      "retrieved_citations": 3,
+      "playbook_cited": true,
+      "latency_ms": 19.0,
+      "llm_turns": 0,
+      "tool_calls": 5,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "cache_creation_input_tokens": 0
+      },
+      "cost_usd": 0.0,
+      "report": {
+        "summary": "CASH_OUT of 134.25 scored 0.005 (threshold 0.384, not flagged). Behaviour matches no known fraud pattern; 3 independent risk indicator(s). Recommended action: review.",
+        "suspected_pattern": "none",
+        "evidence": [
+          {
+            "claim": "Model score 0.005 is below the decision threshold 0.384",
+            "source_tool": "get_transaction",
+            "feature": "fraud_probability",
+            "value": 0.0051
+          },
+          {
+            "claim": "Device never used by this account",
+            "source_tool": "get_transaction",
+            "feature": "is_new_device",
+            "value": 1.0
+          },
+          {
+            "claim": "New merchant with an amount 2.0x the user's average",
+            "source_tool": "get_transaction",
+            "feature": "amount_to_avg_ratio",
+            "value": 1.9967
+          },
+          {
+            "claim": "70% of the most similar labelled cases are fraud",
+            "source_tool": "find_similar_cases",
+            "feature": "similar_fraud_share",
+            "value": 0.7
+          },
+          {
+            "claim": "Account history length = 7 pushes the score towards legitimate (-3.11 log-odds)",
+            "source_tool": "explain_prediction",
+            "feature": "user_total_txns",
+            "value": -3.1127
+          },
+          {
+            "claim": "New device for user = 1 pushes the score towards fraud (+3.11 log-odds)",
+            "source_tool": "explain_prediction",
+            "feature": "is_new_device",
+            "value": 3.107
+          },
+          {
+            "claim": "Time since previous txn = 51377 pushes the score towards legitimate (-2.98 log-odds)",
+            "source_tool": "explain_prediction",
+            "feature": "seconds_since_last_txn",
+            "value": -2.9825
+          },
+          {
+            "claim": "7 earlier logged transactions, average amount 67.24, 0 flagged",
+            "source_tool": "get_user_history",
+            "feature": "history_avg_amount",
+            "value": 67.2371
+          }
+        ],
+        "policy_citations": [
+          {
+            "id": "escalation_policy#decision-matrix",
+            "reason": "action rules"
+          },
+          {
+            "id": "legitimate_patterns#big-ticket-purchases",
+            "reason": "retrieved for this case"
+          },
+          {
+            "id": "playbook_account_takeover#common-false-positives",
+            "reason": "retrieved for this case"
+          },
+          {
+            "id": "legitimate_patterns#new-phone",
+            "reason": "retrieved for this case"
+          }
+        ],
+        "recommended_action": "review",
+        "confidence": 0.5,
+        "uncertainty_notes": [
+          "Rule-based report (offline, no LLM): fixed escalation-policy rules, no judgement.",
+          "Similar cases are mostly fraud but no playbook pattern matches.",
+          "Similar-case labels come from simulated data; live traffic has no labels."
+        ],
+        "label": "offline (no LLM)"
+      }
+    },
+    {
+      "case_id": "g012",
+      "category": "fraud",
+      "pattern": "account_takeover",
+      "detail": "first txn",
+      "expected_action": "block",
+      "acceptable_actions": [
+        "block",
+        "review"
+      ],
+      "action": "block",
+      "exact": true,
+      "acceptable": true,
+      "suspected_pattern": "account_takeover",
+      "fraud_probability": 0.9996,
+      "flagged": true,
+      "produced_by": "offline",
+      "fallback_reason": null,
+      "attempts": 0,
+      "rejections": 0,
+      "schema_failures": 0,
+      "rejection_errors": [],
+      "faithfulness": 1.0,
+      "invented_features": 0,
+      "n_evidence": 10,
+      "n_citations": 4,
+      "valid_citations": 4,
+      "retrieved_citations": 2,
+      "playbook_cited": true,
+      "latency_ms": 19.2,
+      "llm_turns": 0,
+      "tool_calls": 5,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "cache_creation_input_tokens": 0
+      },
+      "cost_usd": 0.0,
+      "report": {
+        "summary": "TRANSFER of 129.47 scored 1.000 (threshold 0.384, flagged). Behaviour matches account takeover; 5 independent risk indicator(s). Recommended action: block.",
+        "suspected_pattern": "account_takeover",
+        "evidence": [
+          {
+            "claim": "Model score 1.000 is above the decision threshold 0.384",
+            "source_tool": "get_transaction",
+            "feature": "fraud_probability",
+            "value": 0.9996
+          },
+          {
+            "claim": "Device never used by this account",
+            "source_tool": "get_transaction",
+            "feature": "is_new_device",
+            "value": 1.0
+          },
+          {
+            "claim": "New merchant with an amount 2.9x the user's average",
+            "source_tool": "get_transaction",
+            "feature": "amount_to_avg_ratio",
+            "value": 2.8799
+          },
+          {
+            "claim": "First transaction from this foreign country",
+            "source_tool": "get_transaction",
+            "feature": "is_new_country",
+            "value": 1.0
+          },
+          {
+            "claim": "TRANSFER/CASH_OUT at 2.9x the user's average amount",
+            "source_tool": "get_transaction",
+            "feature": "amount_to_avg_ratio",
+            "value": 2.8799
+          },
+          {
+            "claim": "100% of the most similar labelled cases are fraud",
+            "source_tool": "find_similar_cases",
+            "feature": "similar_fraud_share",
+            "value": 1.0
+          },
+          {
+            "claim": "Abroad (country is not home) = 1 pushes the score towards fraud (+5.43 log-odds)",
+            "source_tool": "explain_prediction",
+            "feature": "is_foreign",
+            "value": 5.433
+          },
+          {
+            "claim": "New device for user = 1 pushes the score towards fraud (+4.70 log-odds)",
+            "source_tool": "explain_prediction",
+            "feature": "is_new_device",
+            "value": 4.6999
+          },
+          {
+            "claim": "Time since previous txn = 71907 pushes the score towards legitimate (-2.21 log-odds)",
+            "source_tool": "explain_prediction",
+            "feature": "seconds_since_last_txn",
+            "value": -2.2089
+          },
+          {
+            "claim": "10 earlier logged transactions, average amount 28.36, 0 flagged",
+            "source_tool": "get_user_history",
+            "feature": "history_avg_amount",
+            "value": 28.362
+          }
+        ],
+        "policy_citations": [
+          {
+            "id": "escalation_policy#decision-matrix",
+            "reason": "action rules"
+          },
+          {
+            "id": "playbook_account_takeover#recommended-response",
+            "reason": "pattern playbook"
+          },
+          {
+            "id": "legitimate_patterns#new-phone",
+            "reason": "retrieved for this case"
+          },
+          {
+            "id": "playbook_account_takeover#common-false-positives",
+            "reason": "retrieved for this case"
+          }
+        ],
+        "recommended_action": "block",
+        "confidence": 0.95,
+        "uncertainty_notes": [
+          "Rule-based report (offline, no LLM): fixed escalation-policy rules, no judgement.",
+          "Similar-case labels come from simulated data; live traffic has no labels."
+        ],
+        "label": "offline (no LLM)"
+      }
+    },
+    {
+      "case_id": "g013",
+      "category": "fraud",
+      "pattern": "card_testing",
+      "detail": "tiny test",
+      "expected_action": "block",
+      "acceptable_actions": [
+        "block",
+        "review"
+      ],
+      "action": "block",
+      "exact": true,
+      "acceptable": true,
+      "suspected_pattern": "card_testing",
+      "fraud_probability": 0.9979,
+      "flagged": true,
+      "produced_by": "offline",
+      "fallback_reason": null,
+      "attempts": 0,
+      "rejections": 0,
+      "schema_failures": 0,
+      "rejection_errors": [],
+      "faithfulness": 1.0,
+      "invented_features": 0,
+      "n_evidence": 7,
+      "n_citations": 4,
+      "valid_citations": 4,
+      "retrieved_citations": 3,
+      "playbook_cited": true,
+      "latency_ms": 19.3,
+      "llm_turns": 0,
+      "tool_calls": 5,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "cache_creation_input_tokens": 0
+      },
+      "cost_usd": 0.0,
+      "report": {
+        "summary": "PAYMENT of 1.44 scored 0.998 (threshold 0.384, flagged). Behaviour matches card testing; 2 independent risk indicator(s). Recommended action: block.",
+        "suspected_pattern": "card_testing",
+        "evidence": [
+          {
+            "claim": "Model score 0.998 is above the decision threshold 0.384",
+            "source_tool": "get_transaction",
+            "feature": "fraud_probability",
+            "value": 0.9979
+          },
+          {
+            "claim": "Burst: 4 earlier transactions in the last hour",
+            "source_tool": "get_transaction",
+            "feature": "user_txn_count_1h",
+            "value": 4.0
+          },
+          {
+            "claim": "100% of the most similar labelled cases are fraud",
+            "source_tool": "find_similar_cases",
+            "feature": "similar_fraud_share",
+            "value": 1.0
+          },
+          {
+            "claim": "Txns in the last hour = 4 pushes the score towards fraud (+3.60 log-odds)",
+            "source_tool": "explain_prediction",
+            "feature": "user_txn_count_1h",
+            "value": 3.6016
+          },
+          {
+            "claim": "Time since previous txn = 125 pushes the score towards fraud (+3.12 log-odds)",
+            "source_tool": "explain_prediction",
+            "feature": "seconds_since_last_txn",
+            "value": 3.1242
+          },
+          {
+            "claim": "Spend in the last hour = 38.59 pushes the score towards legitimate (-1.72 log-odds)",
+            "source_tool": "explain_prediction",
+            "feature": "user_amount_sum_1h",
+            "value": -1.7162
+          },
+          {
+            "claim": "6 earlier logged transactions, average amount 36.05, 2 flagged",
+            "source_tool": "get_user_history",
+            "feature": "history_avg_amount",
+            "value": 36.05
+          }
+        ],
+        "policy_citations": [
+          {
+            "id": "escalation_policy#decision-matrix",
+            "reason": "action rules"
+          },
+          {
+            "id": "playbook_card_testing#recommended-response",
+            "reason": "pattern playbook"
+          },
+          {
+            "id": "playbook_card_testing#pattern-description",
+            "reason": "retrieved for this case"
+          },
+          {
+            "id": "playbook_card_testing#common-false-positives",
+            "reason": "retrieved for this case"
+          }
+        ],
+        "recommended_action": "block",
+        "confidence": 0.949,
+        "uncertainty_notes": [
+          "Rule-based report (offline, no LLM): fixed escalation-policy rules, no judgement.",
+          "Similar-case labels come from simulated data; live traffic has no labels."
+        ],
+        "label": "offline (no LLM)"
+      }
+    },
+    {
+      "case_id": "g014",
+      "category": "fraud",
+      "pattern": "card_testing",
+      "detail": "tiny test",
+      "expected_action": "block",
+      "acceptable_actions": [
+        "block",
+        "review"
+      ],
+      "action": "block",
+      "exact": true,
+      "acceptable": true,
+      "suspected_pattern": "card_testing",
+      "fraud_probability": 0.9998,
+      "flagged": true,
+      "produced_by": "offline",
+      "fallback_reason": null,
+      "attempts": 0,
+      "rejections": 0,
+      "schema_failures": 0,
+      "rejection_errors": [],
+      "faithfulness": 1.0,
+      "invented_features": 0,
+      "n_evidence": 7,
+      "n_citations": 4,
+      "valid_citations": 4,
+      "retrieved_citations": 3,
+      "playbook_cited": true,
+      "latency_ms": 18.9,
+      "llm_turns": 0,
+      "tool_calls": 5,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "cache_creation_input_tokens": 0
+      },
+      "cost_usd": 0.0,
+      "report": {
+        "summary": "PAYMENT of 2.66 scored 1.000 (threshold 0.384, flagged). Behaviour matches card testing; 2 independent risk indicator(s). Recommended action: block.",
+        "suspected_pattern": "card_testing",
+        "evidence": [
+          {
+            "claim": "Model score 1.000 is above the decision threshold 0.384",
+            "source_tool": "get_transaction",
+            "feature": "fraud_probability",
+            "value": 0.9998
+          },
+          {
+            "claim": "Burst: 3 earlier transactions in the last hour",
+            "source_tool": "get_transaction",
+            "feature": "user_txn_count_1h",
+            "value": 3.0
+          },
+          {
+            "claim": "100% of the most similar labelled cases are fraud",
+            "source_tool": "find_similar_cases",
+            "feature": "similar_fraud_share",
+            "value": 1.0
+          },
+          {
+            "claim": "Time since previous txn = 170 pushes the score towards fraud (+3.13 log-odds)",
+            "source_tool": "explain_prediction",
+            "feature": "seconds_since_last_txn",
+            "value": 3.1307
+          },
+          {
+            "claim": "Txns in the last hour = 3 pushes the score towards fraud (+1.81 log-odds)",
+            "source_tool": "explain_prediction",
+            "feature": "user_txn_count_1h",
+            "value": 1.8076
+          },
+          {
+            "claim": "User's average amount = 112.148 pushes the score towards legitimate (-1.50 log-odds)",
+            "source_tool": "explain_prediction",
+            "feature": "user_avg_amount",
+            "value": -1.5007
+          },
+          {
+            "claim": "10 earlier logged transactions, average amount 113.99, 3 flagged",
+            "source_tool": "get_user_history",
+            "feature": "history_avg_amount",
+            "value": 113.992
+          }
+        ],
+        "policy_citations": [
+          {
+            "id": "escalation_policy#decision-matrix",
+            "reason": "action rules"
+          },
+          {
+            "id": "playbook_card_testing#recommended-response",
+            "reason": "pattern playbook"
+          },
+          {
+            "id": "playbook_card_testing#pattern-description",
+            "reason": "retrieved for this case"
+          },
+          {
+            "id": "playbook_card_testing#common-false-positives",
+            "reason": "retrieved for this case"
+          }
+        ],
+        "recommended_action": "block",
+        "confidence": 0.95,
+        "uncertainty_notes": [
+          "Rule-based report (offline, no LLM): fixed escalation-policy rules, no judgement.",
+          "Similar-case labels come from simulated data; live traffic has no labels."
+        ],
+        "label": "offline (no LLM)"
+      }
+    },
+    {
+      "case_id": "g015",
+      "category": "fraud",
+      "pattern": "card_testing",
+      "detail": "tiny test",
+      "expected_action": "block",
+      "acceptable_actions": [
+        "block",
+        "review"
+      ],
+      "action": "block",
+      "exact": true,
+      "acceptable": true,
+      "suspected_pattern": "card_testing",
+      "fraud_probability": 1.0,
+      "flagged": true,
+      "produced_by": "offline",
+      "fallback_reason": null,
+      "attempts": 0,
+      "rejections": 0,
+      "schema_failures": 0,
+      "rejection_errors": [],
+      "faithfulness": 1.0,
+      "invented_features": 0,
+      "n_evidence": 7,
+      "n_citations": 4,
+      "valid_citations": 4,
+      "retrieved_citations": 3,
+      "playbook_cited": true,
+      "latency_ms": 20.4,
+      "llm_turns": 0,
+      "tool_calls": 5,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "cache_creation_input_tokens": 0
+      },
+      "cost_usd": 0.0,
+      "report": {
+        "summary": "PAYMENT of 1.65 scored 1.000 (threshold 0.384, flagged). Behaviour matches card testing; 2 independent risk indicator(s). Recommended action: block.",
+        "suspected_pattern": "card_testing",
+        "evidence": [
+          {
+            "claim": "Model score 1.000 is above the decision threshold 0.384",
+            "source_tool": "get_transaction",
+            "feature": "fraud_probability",
+            "value": 1.0
+          },
+          {
+            "claim": "Burst: 3 earlier transactions in the last hour",
+            "source_tool": "get_transaction",
+            "feature": "user_txn_count_1h",
+            "value": 3.0
+          },
+          {
+            "claim": "100% of the most similar labelled cases are fraud",
+            "source_tool": "find_similar_cases",
+            "feature": "similar_fraud_share",
+            "value": 1.0
+          },
+          {
+            "claim": "Abroad (country is not home) = 1 pushes the score towards fraud (+4.04 log-odds)",
+            "source_tool": "explain_prediction",
+            "feature": "is_foreign",
+            "value": 4.0425
+          },
+          {
+            "claim": "Time since previous txn = 124 pushes the score towards fraud (+3.81 log-odds)",
+            "source_tool": "explain_prediction",
+            "feature": "seconds_since_last_txn",
+            "value": 3.8107
+          },
+          {
+            "claim": "Txns in the last hour = 3 pushes the score towards fraud (+2.66 log-odds)",
+            "source_tool": "explain_prediction",
+            "feature": "user_txn_count_1h",
+            "value": 2.6647
+          },
+          {
+            "claim": "7 earlier logged transactions, average amount 9.56, 3 flagged",
+            "source_tool": "get_user_history",
+            "feature": "history_avg_amount",
+            "value": 9.5557
+          }
+        ],
+        "policy_citations": [
+          {
+            "id": "escalation_policy#decision-matrix",
+            "reason": "action rules"
+          },
+          {
+            "id": "playbook_card_testing#recommended-response",
+            "reason": "pattern playbook"
+          },
+          {
+            "id": "playbook_card_testing#pattern-description",
+            "reason": "retrieved for this case"
+          },
+          {
+            "id": "playbook_card_testing#common-false-positives",
+            "reason": "retrieved for this case"
+          }
+        ],
+        "recommended_action": "block",
+        "confidence": 0.95,
+        "uncertainty_notes": [
+          "Rule-based report (offline, no LLM): fixed escalation-policy rules, no judgement.",
+          "Similar-case labels come from simulated data; live traffic has no labels."
+        ],
+        "label": "offline (no LLM)"
+      }
+    },
+    {
+      "case_id": "g016",
+      "category": "fraud",
+      "pattern": "card_testing",
+      "detail": "tiny test",
+      "expected_action": "block",
+      "acceptable_actions": [
+        "block",
+        "review"
+      ],
+      "action": "block",
+      "exact": true,
+      "acceptable": true,
+      "suspected_pattern": "card_testing",
+      "fraud_probability": 1.0,
+      "flagged": true,
+      "produced_by": "offline",
+      "fallback_reason": null,
+      "attempts": 0,
+      "rejections": 0,
+      "schema_failures": 0,
+      "rejection_errors": [],
+      "faithfulness": 1.0,
+      "invented_features": 0,
+      "n_evidence": 7,
+      "n_citations": 4,
+      "valid_citations": 4,
+      "retrieved_citations": 3,
+      "playbook_cited": true,
+      "latency_ms": 21.2,
+      "llm_turns": 0,
+      "tool_calls": 5,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "cache_creation_input_tokens": 0
+      },
+      "cost_usd": 0.0,
+      "report": {
+        "summary": "PAYMENT of 1.41 scored 1.000 (threshold 0.384, flagged). Behaviour matches card testing; 2 independent risk indicator(s). Recommended action: block.",
+        "suspected_pattern": "card_testing",
+        "evidence": [
+          {
+            "claim": "Model score 1.000 is above the decision threshold 0.384",
+            "source_tool": "get_transaction",
+            "feature": "fraud_probability",
+            "value": 1.0
+          },
+          {
+            "claim": "Burst: 3 earlier transactions in the last hour",
+            "source_tool": "get_transaction",
+            "feature": "user_txn_count_1h",
+            "value": 3.0
+          },
+          {
+            "claim": "100% of the most similar labelled cases are fraud",
+            "source_tool": "find_similar_cases",
+            "feature": "similar_fraud_share",
+            "value": 1.0
+          },
+          {
+            "claim": "Time since previous txn = 51 pushes the score towards fraud (+3.90 log-odds)",
+            "source_tool": "explain_prediction",
+            "feature": "seconds_since_last_txn",
+            "value": 3.9035
+          },
+          {
+            "claim": "Abroad (country is not home) = 1 pushes the score towards fraud (+3.52 log-odds)",
+            "source_tool": "explain_prediction",
+            "feature": "is_foreign",
+            "value": 3.5167
+          },
+          {
+            "claim": "Txns in the last hour = 3 pushes the score towards fraud (+1.99 log-odds)",
+            "source_tool": "explain_prediction",
+            "feature": "user_txn_count_1h",
+            "value": 1.9865
+          },
+          {
+            "claim": "10 earlier logged transactions, average amount 18.95, 3 flagged",
+            "source_tool": "get_user_history",
+            "feature": "history_avg_amount",
+            "value": 18.947
+          }
+        ],
+        "policy_citations": [
+          {
+            "id": "escalation_policy#decision-matrix",
+            "reason": "action rules"
+          },
+          {
+            "id": "playbook_card_testing#recommended-response",
+            "reason": "pattern playbook"
+          },
+          {
+            "id": "playbook_card_testing#pattern-description",
+            "reason": "retrieved for this case"
+          },
+          {
+            "id": "playbook_card_testing#common-false-positives",
+            "reason": "retrieved for this case"
+          }
+        ],
+        "recommended_action": "block",
+        "confidence": 0.95,
+        "uncertainty_notes": [
+          "Rule-based report (offline, no LLM): fixed escalation-policy rules, no judgement.",
+          "Similar-case labels come from simulated data; live traffic has no labels."
+        ],
+        "label": "offline (no LLM)"
+      }
+    },
+    {
+      "case_id": "g017",
+      "category": "fraud",
+      "pattern": "card_testing",
+      "detail": "tiny test",
+      "expected_action": "block",
+      "acceptable_actions": [
+        "block",
+        "review"
+      ],
+      "action": "block",
+      "exact": true,
+      "acceptable": true,
+      "suspected_pattern": "card_testing",
+      "fraud_probability": 0.9993,
+      "flagged": true,
+      "produced_by": "offline",
+      "fallback_reason": null,
+      "attempts": 0,
+      "rejections": 0,
+      "schema_failures": 0,
+      "rejection_errors": [],
+      "faithfulness": 1.0,
+      "invented_features": 0,
+      "n_evidence": 7,
+      "n_citations": 4,
+      "valid_citations": 4,
+      "retrieved_citations": 3,
+      "playbook_cited": true,
+      "latency_ms": 20.4,
+      "llm_turns": 0,
+      "tool_calls": 5,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "cache_creation_input_tokens": 0
+      },
+      "cost_usd": 0.0,
+      "report": {
+        "summary": "PAYMENT of 1.70 scored 0.999 (threshold 0.384, flagged). Behaviour matches card testing; 2 independent risk indicator(s). Recommended action: block.",
+        "suspected_pattern": "card_testing",
+        "evidence": [
+          {
+            "claim": "Model score 0.999 is above the decision threshold 0.384",
+            "source_tool": "get_transaction",
+            "feature": "fraud_probability",
+            "value": 0.9993
+          },
+          {
+            "claim": "Burst: 3 earlier transactions in the last hour",
+            "source_tool": "get_transaction",
+            "feature": "user_txn_count_1h",
+            "value": 3.0
+          },
+          {
+            "claim": "100% of the most similar labelled cases are fraud",
+            "source_tool": "find_similar_cases",
+            "feature": "similar_fraud_share",
+            "value": 1.0
+          },
+          {
+            "claim": "Time since previous txn = 21 pushes the score towards fraud (+3.77 log-odds)",
+            "source_tool": "explain_prediction",
+            "feature": "seconds_since_last_txn",
+            "value": 3.7701
+          },
+          {
+            "claim": "Txns in the last hour = 3 pushes the score towards fraud (+2.47 log-odds)",
+            "source_tool": "explain_prediction",
+            "feature": "user_txn_count_1h",
+            "value": 2.4662
+          },
+          {
+            "claim": "Amount vs user's average = 0.1842 pushes the score towards legitimate (-1.60 log-odds)",
+            "source_tool": "explain_prediction",
+            "feature": "amount_to_avg_ratio",
+            "value": -1.5994
+          },
+          {
+            "claim": "10 earlier logged transactions, average amount 4.70, 2 flagged",
+            "source_tool": "get_user_history",
+            "feature": "history_avg_amount",
+            "value": 4.7
+          }
+        ],
+        "policy_citations": [
+          {
+            "id": "escalation_policy#decision-matrix",
+            "reason": "action rules"
+          },
+          {
+            "id": "playbook_card_testing#recommended-response",
+            "reason": "pattern playbook"
+          },
+          {
+            "id": "playbook_card_testing#pattern-description",
+            "reason": "retrieved for this case"
+          },
+          {
+            "id": "playbook_card_testing#common-false-positives",
+            "reason": "retrieved for this case"
+          }
+        ],
+        "recommended_action": "block",
+        "confidence": 0.95,
+        "uncertainty_notes": [
+          "Rule-based report (offline, no LLM): fixed escalation-policy rules, no judgement.",
+          "Similar-case labels come from simulated data; live traffic has no labels."
+        ],
+        "label": "offline (no LLM)"
+      }
+    },
+    {
+      "case_id": "g018",
+      "category": "fraud",
+      "pattern": "card_testing",
+      "detail": "tiny test",
+      "expected_action": "block",
+      "acceptable_actions": [
+        "block",
+        "review"
+      ],
+      "action": "block",
+      "exact": true,
+      "acceptable": true,
+      "suspected_pattern": "card_testing",
+      "fraud_probability": 0.999,
+      "flagged": true,
+      "produced_by": "offline",
+      "fallback_reason": null,
+      "attempts": 0,
+      "rejections": 0,
+      "schema_failures": 0,
+      "rejection_errors": [],
+      "faithfulness": 1.0,
+      "invented_features": 0,
+      "n_evidence": 7,
+      "n_citations": 4,
+      "valid_citations": 4,
+      "retrieved_citations": 3,
+      "playbook_cited": true,
+      "latency_ms": 20.2,
+      "llm_turns": 0,
+      "tool_calls": 5,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "cache_creation_input_tokens": 0
+      },
+      "cost_usd": 0.0,
+      "report": {
+        "summary": "PAYMENT of 1.87 scored 0.999 (threshold 0.384, flagged). Behaviour matches card testing; 2 independent risk indicator(s). Recommended action: block.",
+        "suspected_pattern": "card_testing",
+        "evidence": [
+          {
+            "claim": "Model score 0.999 is above the decision threshold 0.384",
+            "source_tool": "get_transaction",
+            "feature": "fraud_probability",
+            "value": 0.999
+          },
+          {
+            "claim": "Burst: 3 earlier transactions in the last hour",
+            "source_tool": "get_transaction",
+            "feature": "user_txn_count_1h",
+            "value": 3.0
+          },
+          {
+            "claim": "100% of the most similar labelled cases are fraud",
+            "source_tool": "find_similar_cases",
+            "feature": "similar_fraud_share",
+            "value": 1.0
+          },
+          {
+            "claim": "Time since previous txn = 51 pushes the score towards fraud (+3.08 log-odds)",
+            "source_tool": "explain_prediction",
+            "feature": "seconds_since_last_txn",
+            "value": 3.0815
+          },
+          {
+            "claim": "Txns in the last hour = 3 pushes the score towards fraud (+1.92 log-odds)",
+            "source_tool": "explain_prediction",
+            "feature": "user_txn_count_1h",
+            "value": 1.9237
+          },
+          {
+            "claim": "New merchant for user = 1 pushes the score towards fraud (+1.57 log-odds)",
+            "source_tool": "explain_prediction",
+            "feature": "is_new_merchant",
+            "value": 1.5729
+          },
+          {
+            "claim": "10 earlier logged transactions, average amount 48.16, 2 flagged",
+            "source_tool": "get_user_history",
+            "feature": "history_avg_amount",
+            "value": 48.157
+          }
+        ],
+        "policy_citations": [
+          {
+            "id": "escalation_policy#decision-matrix",
+            "reason": "action rules"
+          },
+          {
+            "id": "playbook_card_testing#recommended-response",
+            "reason": "pattern playbook"
+          },
+          {
+            "id": "playbook_card_testing#pattern-description",
+            "reason": "retrieved for this case"
+          },
+          {
+            "id": "playbook_card_testing#common-false-positives",
+            "reason": "retrieved for this case"
+          }
+        ],
+        "recommended_action": "block",
+        "confidence": 0.95,
+        "uncertainty_notes": [
+          "Rule-based report (offline, no LLM): fixed escalation-policy rules, no judgement.",
+          "Similar-case labels come from simulated data; live traffic has no labels."
+        ],
+        "label": "offline (no LLM)"
+      }
+    },
+    {
+      "case_id": "g019",
+      "category": "fraud",
+      "pattern": "card_testing",
+      "detail": "cash-out",
+      "expected_action": "block",
+      "acceptable_actions": [
+        "block",
+        "review"
+      ],
+      "action": "block",
+      "exact": true,
+      "acceptable": true,
+      "suspected_pattern": "card_testing",
+      "fraud_probability": 0.9877,
+      "flagged": true,
+      "produced_by": "offline",
+      "fallback_reason": null,
+      "attempts": 0,
+      "rejections": 0,
+      "schema_failures": 0,
+      "rejection_errors": [],
+      "faithfulness": 1.0,
+      "invented_features": 0,
+      "n_evidence": 7,
+      "n_citations": 4,
+      "valid_citations": 4,
+      "retrieved_citations": 3,
+      "playbook_cited": true,
+      "latency_ms": 19.7,
+      "llm_turns": 0,
+      "tool_calls": 5,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "cache_creation_input_tokens": 0
+      },
+      "cost_usd": 0.0,
+      "report": {
+        "summary": "PAYMENT of 36.73 scored 0.988 (threshold 0.384, flagged). Behaviour matches card testing; 2 independent risk indicator(s). Recommended action: block.",
+        "suspected_pattern": "card_testing",
+        "evidence": [
+          {
+            "claim": "Model score 0.988 is above the decision threshold 0.384",
+            "source_tool": "get_transaction",
+            "feature": "fraud_probability",
+            "value": 0.9877
+          },
+          {
+            "claim": "New merchant with an amount 1.6x the user's average",
+            "source_tool": "get_transaction",
+            "feature": "amount_to_avg_ratio",
+            "value": 1.581
+          },
+          {
+            "claim": "Burst: 5 earlier transactions in the last hour",
+            "source_tool": "get_transaction",
+            "feature": "user_txn_count_1h",
+            "value": 5.0
+          },
+          {
+            "claim": "Txns in the last hour = 5 pushes the score towards fraud (+4.77 log-odds)",
+            "source_tool": "explain_prediction",
+            "feature": "user_txn_count_1h",
+            "value": 4.7701
+          },
+          {
+            "claim": "Time since previous txn = 525 pushes the score towards fraud (+1.74 log-odds)",
+            "source_tool": "explain_prediction",
+            "feature": "seconds_since_last_txn",
+            "value": 1.7384
+          },
+          {
+            "claim": "New merchant for user = 1 pushes the score towards fraud (+1.30 log-odds)",
+            "source_tool": "explain_prediction",
+            "feature": "is_new_merchant",
+            "value": 1.3036
+          },
+          {
+            "claim": "10 earlier logged transactions, average amount 6.56, 4 flagged",
+            "source_tool": "get_user_history",
+            "feature": "history_avg_amount",
+            "value": 6.563
+          }
+        ],
+        "policy_citations": [
+          {
+            "id": "escalation_policy#decision-matrix",
+            "reason": "action rules"
+          },
+          {
+            "id": "playbook_card_testing#recommended-response",
+            "reason": "pattern playbook"
+          },
+          {
+            "id": "playbook_card_testing#pattern-description",
+            "reason": "retrieved for this case"
+          },
+          {
+            "id": "playbook_card_testing#common-false-positives",
+            "reason": "retrieved for this case"
+          }
+        ],
+        "recommended_action": "block",
+        "confidence": 0.946,
+        "uncertainty_notes": [
+          "Rule-based report (offline, no LLM): fixed escalation-policy rules, no judgement.",
+          "Similar-case labels come from simulated data; live traffic has no labels."
+        ],
+        "label": "offline (no LLM)"
+      }
+    },
+    {
+      "case_id": "g020",
+      "category": "fraud",
+      "pattern": "card_testing",
+      "detail": "cash-out",
+      "expected_action": "block",
+      "acceptable_actions": [
+        "block",
+        "review"
+      ],
+      "action": "block",
+      "exact": true,
+      "acceptable": true,
+      "suspected_pattern": "card_testing",
+      "fraud_probability": 1.0,
+      "flagged": true,
+      "produced_by": "offline",
+      "fallback_reason": null,
+      "attempts": 0,
+      "rejections": 0,
+      "schema_failures": 0,
+      "rejection_errors": [],
+      "faithfulness": 1.0,
+      "invented_features": 0,
+      "n_evidence": 8,
+      "n_citations": 4,
+      "valid_citations": 4,
+      "retrieved_citations": 3,
+      "playbook_cited": true,
+      "latency_ms": 18.8,
+      "llm_turns": 0,
+      "tool_calls": 5,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "cache_creation_input_tokens": 0
+      },
+      "cost_usd": 0.0,
+      "report": {
+        "summary": "PAYMENT of 458.44 scored 1.000 (threshold 0.384, flagged). Behaviour matches card testing; 3 independent risk indicator(s). Recommended action: block.",
+        "suspected_pattern": "card_testing",
+        "evidence": [
+          {
+            "claim": "Model score 1.000 is above the decision threshold 0.384",
+            "source_tool": "get_transaction",
+            "feature": "fraud_probability",
+            "value": 1.0
+          },
+          {
+            "claim": "New merchant with an amount 5.1x the user's average",
+            "source_tool": "get_transaction",
+            "feature": "amount_to_avg_ratio",
+            "value": 5.13
+          },
+          {
+            "claim": "Burst: 5 earlier transactions in the last hour",
+            "source_tool": "get_transaction",
+            "feature": "user_txn_count_1h",
+            "value": 5.0
+          },
+          {
+            "claim": "100% of the most similar labelled cases are fraud",
+            "source_tool": "find_similar_cases",
+            "feature": "similar_fraud_share",
+            "value": 1.0
+          },
+          {
+            "claim": "Abroad (country is not home) = 1 pushes the score towards fraud (+3.93 log-odds)",
+            "source_tool": "explain_prediction",
+            "feature": "is_foreign",
+            "value": 3.9298
+          },
+          {
+            "claim": "Txns in the last hour = 5 pushes the score towards fraud (+3.91 log-odds)",
+            "source_tool": "explain_prediction",
+            "feature": "user_txn_count_1h",
+            "value": 3.9132
+          },
+          {
+            "claim": "Time since previous txn = 367 pushes the score towards fraud (+2.60 log-odds)",
+            "source_tool": "explain_prediction",
+            "feature": "seconds_since_last_txn",
+            "value": 2.6046
+          },
+          {
+            "claim": "10 earlier logged transactions, average amount 119.48, 5 flagged",
+            "source_tool": "get_user_history",
+            "feature": "history_avg_amount",
+            "value": 119.484
+          }
+        ],
+        "policy_citations": [
+          {
+            "id": "escalation_policy#decision-matrix",
+            "reason": "action rules"
+          },
+          {
+            "id": "playbook_card_testing#recommended-response",
+            "reason": "pattern playbook"
+          },
+          {
+            "id": "playbook_card_testing#pattern-description",
+            "reason": "retrieved for this case"
+          },
+          {
+            "id": "playbook_card_testing#common-false-positives",
+            "reason": "retrieved for this case"
+          }
+        ],
+        "recommended_action": "block",
+        "confidence": 0.95,
+        "uncertainty_notes": [
+          "Rule-based report (offline, no LLM): fixed escalation-policy rules, no judgement.",
+          "Similar-case labels come from simulated data; live traffic has no labels."
+        ],
+        "label": "offline (no LLM)"
+      }
+    },
+    {
+      "case_id": "g021",
+      "category": "fraud",
+      "pattern": "card_testing",
+      "detail": "cash-out",
+      "expected_action": "block",
+      "acceptable_actions": [
+        "block",
+        "review"
+      ],
+      "action": "block",
+      "exact": true,
+      "acceptable": true,
+      "suspected_pattern": "card_testing",
+      "fraud_probability": 0.9996,
+      "flagged": true,
+      "produced_by": "offline",
+      "fallback_reason": null,
+      "attempts": 0,
+      "rejections": 0,
+      "schema_failures": 0,
+      "rejection_errors": [],
+      "faithfulness": 1.0,
+      "invented_features": 0,
+      "n_evidence": 8,
+      "n_citations": 4,
+      "valid_citations": 4,
+      "retrieved_citations": 3,
+      "playbook_cited": true,
+      "latency_ms": 19.3,
+      "llm_turns": 0,
+      "tool_calls": 5,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "cache_creation_input_tokens": 0
+      },
+      "cost_usd": 0.0,
+      "report": {
+        "summary": "PAYMENT of 196.20 scored 1.000 (threshold 0.384, flagged). Behaviour matches card testing; 3 independent risk indicator(s). Recommended action: block.",
+        "suspected_pattern": "card_testing",
+        "evidence": [
+          {
+            "claim": "Model score 1.000 is above the decision threshold 0.384",
+            "source_tool": "get_transaction",
+            "feature": "fraud_probability",
+            "value": 0.9996
+          },
+          {
+            "claim": "New merchant with an amount 3.8x the user's average",
+            "source_tool": "get_transaction",
+            "feature": "amount_to_avg_ratio",
+            "value": 3.7796
+          },
+          {
+            "claim": "Burst: 8 earlier transactions in the last hour",
+            "source_tool": "get_transaction",
+            "feature": "user_txn_count_1h",
+            "value": 8.0
+          },
+          {
+            "claim": "100% of the most similar labelled cases are fraud",
+            "source_tool": "find_similar_cases",
+            "feature": "similar_fraud_share",
+            "value": 1.0
+          },
+          {
+            "claim": "Txns in the last hour = 8 pushes the score towards fraud (+4.97 log-odds)",
+            "source_tool": "explain_prediction",
+            "feature": "user_txn_count_1h",
+            "value": 4.972
+          },
+          {
+            "claim": "Time since previous txn = 350 pushes the score towards fraud (+1.88 log-odds)",
+            "source_tool": "explain_prediction",
+            "feature": "seconds_since_last_txn",
+            "value": 1.8837
+          },
+          {
+            "claim": "New merchant for user = 1 pushes the score towards fraud (+1.21 log-odds)",
+            "source_tool": "explain_prediction",
+            "feature": "is_new_merchant",
+            "value": 1.2126
+          },
+          {
+            "claim": "10 earlier logged transactions, average amount 33.51, 4 flagged",
+            "source_tool": "get_user_history",
+            "feature": "history_avg_amount",
+            "value": 33.513
+          }
+        ],
+        "policy_citations": [
+          {
+            "id": "escalation_policy#decision-matrix",
+            "reason": "action rules"
+          },
+          {
+            "id": "playbook_card_testing#recommended-response",
+            "reason": "pattern playbook"
+          },
+          {
+            "id": "playbook_card_testing#pattern-description",
+            "reason": "retrieved for this case"
+          },
+          {
+            "id": "playbook_card_testing#common-false-positives",
+            "reason": "retrieved for this case"
+          }
+        ],
+        "recommended_action": "block",
+        "confidence": 0.95,
+        "uncertainty_notes": [
+          "Rule-based report (offline, no LLM): fixed escalation-policy rules, no judgement.",
+          "Similar-case labels come from simulated data; live traffic has no labels."
+        ],
+        "label": "offline (no LLM)"
+      }
+    },
+    {
+      "case_id": "g022",
+      "category": "fraud",
+      "pattern": "card_testing",
+      "detail": "cash-out",
+      "expected_action": "block",
+      "acceptable_actions": [
+        "block",
+        "review"
+      ],
+      "action": "block",
+      "exact": true,
+      "acceptable": true,
+      "suspected_pattern": "card_testing",
+      "fraud_probability": 0.9987,
+      "flagged": true,
+      "produced_by": "offline",
+      "fallback_reason": null,
+      "attempts": 0,
+      "rejections": 0,
+      "schema_failures": 0,
+      "rejection_errors": [],
+      "faithfulness": 1.0,
+      "invented_features": 0,
+      "n_evidence": 8,
+      "n_citations": 4,
+      "valid_citations": 4,
+      "retrieved_citations": 3,
+      "playbook_cited": true,
+      "latency_ms": 20.5,
+      "llm_turns": 0,
+      "tool_calls": 5,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "cache_creation_input_tokens": 0
+      },
+      "cost_usd": 0.0,
+      "report": {
+        "summary": "PAYMENT of 793.68 scored 0.999 (threshold 0.384, flagged). Behaviour matches card testing; 3 independent risk indicator(s). Recommended action: block.",
+        "suspected_pattern": "card_testing",
+        "evidence": [
+          {
+            "claim": "Model score 0.999 is above the decision threshold 0.384",
+            "source_tool": "get_transaction",
+            "feature": "fraud_probability",
+            "value": 0.9987
+          },
+          {
+            "claim": "New merchant with an amount 7.3x the user's average",
+            "source_tool": "get_transaction",
+            "feature": "amount_to_avg_ratio",
+            "value": 7.3321
+          },
+          {
+            "claim": "Burst: 6 earlier transactions in the last hour",
+            "source_tool": "get_transaction",
+            "feature": "user_txn_count_1h",
+            "value": 6.0
+          },
+          {
+            "claim": "100% of the most similar labelled cases are fraud",
+            "source_tool": "find_similar_cases",
+            "feature": "similar_fraud_share",
+            "value": 1.0
+          },
+          {
+            "claim": "Txns in the last hour = 6 pushes the score towards fraud (+4.60 log-odds)",
+            "source_tool": "explain_prediction",
+            "feature": "user_txn_count_1h",
+            "value": 4.6048
+          },
+          {
+            "claim": "Time since previous txn = 839 pushes the score towards fraud (+2.36 log-odds)",
+            "source_tool": "explain_prediction",
+            "feature": "seconds_since_last_txn",
+            "value": 2.3608
+          },
+          {
+            "claim": "User's average amount = 108.247 pushes the score towards legitimate (-1.78 log-odds)",
+            "source_tool": "explain_prediction",
+            "feature": "user_avg_amount",
+            "value": -1.7762
+          },
+          {
+            "claim": "7 earlier logged transactions, average amount 108.25, 6 flagged",
+            "source_tool": "get_user_history",
+            "feature": "history_avg_amount",
+            "value": 108.2471
+          }
+        ],
+        "policy_citations": [
+          {
+            "id": "escalation_policy#decision-matrix",
+            "reason": "action rules"
+          },
+          {
+            "id": "playbook_card_testing#recommended-response",
+            "reason": "pattern playbook"
+          },
+          {
+            "id": "playbook_card_testing#pattern-description",
+            "reason": "retrieved for this case"
+          },
+          {
+            "id": "playbook_card_testing#common-false-positives",
+            "reason": "retrieved for this case"
+          }
+        ],
+        "recommended_action": "block",
+        "confidence": 0.95,
+        "uncertainty_notes": [
+          "Rule-based report (offline, no LLM): fixed escalation-policy rules, no judgement.",
+          "Similar-case labels come from simulated data; live traffic has no labels."
+        ],
+        "label": "offline (no LLM)"
+      }
+    },
+    {
+      "case_id": "g023",
+      "category": "fraud",
+      "pattern": "card_testing",
+      "detail": "cash-out",
+      "expected_action": "block",
+      "acceptable_actions": [
+        "block",
+        "review"
+      ],
+      "action": "block",
+      "exact": true,
+      "acceptable": true,
+      "suspected_pattern": "card_testing",
+      "fraud_probability": 0.9996,
+      "flagged": true,
+      "produced_by": "offline",
+      "fallback_reason": null,
+      "attempts": 0,
+      "rejections": 0,
+      "schema_failures": 0,
+      "rejection_errors": [],
+      "faithfulness": 1.0,
+      "invented_features": 0,
+      "n_evidence": 8,
+      "n_citations": 4,
+      "valid_citations": 4,
+      "retrieved_citations": 3,
+      "playbook_cited": true,
+      "latency_ms": 20.2,
+      "llm_turns": 0,
+      "tool_calls": 5,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "cache_creation_input_tokens": 0
+      },
+      "cost_usd": 0.0,
+      "report": {
+        "summary": "PAYMENT of 177.87 scored 1.000 (threshold 0.384, flagged). Behaviour matches card testing; 3 independent risk indicator(s). Recommended action: block.",
+        "suspected_pattern": "card_testing",
+        "evidence": [
+          {
+            "claim": "Model score 1.000 is above the decision threshold 0.384",
+            "source_tool": "get_transaction",
+            "feature": "fraud_probability",
+            "value": 0.9996
+          },
+          {
+            "claim": "New merchant with an amount 4.6x the user's average",
+            "source_tool": "get_transaction",
+            "feature": "amount_to_avg_ratio",
+            "value": 4.553
+          },
+          {
+            "claim": "Burst: 4 earlier transactions in the last hour",
+            "source_tool": "get_transaction",
+            "feature": "user_txn_count_1h",
+            "value": 4.0
+          },
+          {
+            "claim": "100% of the most similar labelled cases are fraud",
+            "source_tool": "find_similar_cases",
+            "feature": "similar_fraud_share",
+            "value": 1.0
+          },
+          {
+            "claim": "Txns in the last hour = 4 pushes the score towards fraud (+3.54 log-odds)",
+            "source_tool": "explain_prediction",
+            "feature": "user_txn_count_1h",
+            "value": 3.5399
+          },
+          {
+            "claim": "Time since previous txn = 350 pushes the score towards fraud (+2.50 log-odds)",
+            "source_tool": "explain_prediction",
+            "feature": "seconds_since_last_txn",
+            "value": 2.505
+          },
+          {
+            "claim": "New merchant for user = 1 pushes the score towards fraud (+1.24 log-odds)",
+            "source_tool": "explain_prediction",
+            "feature": "is_new_merchant",
+            "value": 1.2399
+          },
+          {
+            "claim": "10 earlier logged transactions, average amount 57.62, 4 flagged",
+            "source_tool": "get_user_history",
+            "feature": "history_avg_amount",
+            "value": 57.615
+          }
+        ],
+        "policy_citations": [
+          {
+            "id": "escalation_policy#decision-matrix",
+            "reason": "action rules"
+          },
+          {
+            "id": "playbook_card_testing#recommended-response",
+            "reason": "pattern playbook"
+          },
+          {
+            "id": "playbook_card_testing#pattern-description",
+            "reason": "retrieved for this case"
+          },
+          {
+            "id": "playbook_card_testing#common-false-positives",
+            "reason": "retrieved for this case"
+          }
+        ],
+        "recommended_action": "block",
+        "confidence": 0.95,
+        "uncertainty_notes": [
+          "Rule-based report (offline, no LLM): fixed escalation-policy rules, no judgement.",
+          "Similar-case labels come from simulated data; live traffic has no labels."
+        ],
+        "label": "offline (no LLM)"
+      }
+    },
+    {
+      "case_id": "g024",
+      "category": "fraud",
+      "pattern": "card_testing",
+      "detail": "cash-out",
+      "expected_action": "block",
+      "acceptable_actions": [
+        "block",
+        "review"
+      ],
+      "action": "block",
+      "exact": true,
+      "acceptable": true,
+      "suspected_pattern": "card_testing",
+      "fraud_probability": 0.9995,
+      "flagged": true,
+      "produced_by": "offline",
+      "fallback_reason": null,
+      "attempts": 0,
+      "rejections": 0,
+      "schema_failures": 0,
+      "rejection_errors": [],
+      "faithfulness": 1.0,
+      "invented_features": 0,
+      "n_evidence": 8,
+      "n_citations": 4,
+      "valid_citations": 4,
+      "retrieved_citations": 3,
+      "playbook_cited": true,
+      "latency_ms": 19.6,
+      "llm_turns": 0,
+      "tool_calls": 5,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "cache_creation_input_tokens": 0
+      },
+      "cost_usd": 0.0,
+      "report": {
+        "summary": "PAYMENT of 262.85 scored 1.000 (threshold 0.384, flagged). Behaviour matches card testing; 3 independent risk indicator(s). Recommended action: block.",
+        "suspected_pattern": "card_testing",
+        "evidence": [
+          {
+            "claim": "Model score 1.000 is above the decision threshold 0.384",
+            "source_tool": "get_transaction",
+            "feature": "fraud_probability",
+            "value": 0.9995
+          },
+          {
+            "claim": "New merchant with an amount 11.7x the user's average",
+            "source_tool": "get_transaction",
+            "feature": "amount_to_avg_ratio",
+            "value": 11.7285
+          },
+          {
+            "claim": "Burst: 6 earlier transactions in the last hour",
+            "source_tool": "get_transaction",
+            "feature": "user_txn_count_1h",
+            "value": 6.0
+          },
+          {
+            "claim": "100% of the most similar labelled cases are fraud",
+            "source_tool": "find_similar_cases",
+            "feature": "similar_fraud_share",
+            "value": 1.0
+          },
+          {
+            "claim": "Txns in the last hour = 6 pushes the score towards fraud (+5.17 log-odds)",
+            "source_tool": "explain_prediction",
+            "feature": "user_txn_count_1h",
+            "value": 5.1657
+          },
+          {
+            "claim": "Time since previous txn = 412 pushes the score towards fraud (+2.16 log-odds)",
+            "source_tool": "explain_prediction",
+            "feature": "seconds_since_last_txn",
+            "value": 2.1604
+          },
+          {
+            "claim": "New merchant for user = 1 pushes the score towards fraud (+1.19 log-odds)",
+            "source_tool": "explain_prediction",
+            "feature": "is_new_merchant",
+            "value": 1.1928
+          },
+          {
+            "claim": "10 earlier logged transactions, average amount 21.35, 5 flagged",
+            "source_tool": "get_user_history",
+            "feature": "history_avg_amount",
+            "value": 21.35
+          }
+        ],
+        "policy_citations": [
+          {
+            "id": "escalation_policy#decision-matrix",
+            "reason": "action rules"
+          },
+          {
+            "id": "playbook_card_testing#recommended-response",
+            "reason": "pattern playbook"
+          },
+          {
+            "id": "playbook_card_testing#pattern-description",
+            "reason": "retrieved for this case"
+          },
+          {
+            "id": "playbook_card_testing#common-false-positives",
+            "reason": "retrieved for this case"
+          }
+        ],
+        "recommended_action": "block",
+        "confidence": 0.95,
+        "uncertainty_notes": [
+          "Rule-based report (offline, no LLM): fixed escalation-policy rules, no judgement.",
+          "Similar-case labels come from simulated data; live traffic has no labels."
+        ],
+        "label": "offline (no LLM)"
+      }
+    },
+    {
+      "case_id": "g025",
+      "category": "fraud",
+      "pattern": "stealth",
+      "detail": null,
+      "expected_action": "review",
+      "acceptable_actions": [
+        "review",
+        "block"
+      ],
+      "action": "review",
+      "exact": true,
+      "acceptable": true,
+      "suspected_pattern": "none",
+      "fraud_probability": 0.0019,
+      "flagged": false,
+      "produced_by": "offline",
+      "fallback_reason": null,
+      "attempts": 0,
+      "rejections": 0,
+      "schema_failures": 0,
+      "rejection_errors": [],
+      "faithfulness": 1.0,
+      "invented_features": 0,
+      "n_evidence": 7,
+      "n_citations": 4,
+      "valid_citations": 4,
+      "retrieved_citations": 3,
+      "playbook_cited": false,
+      "latency_ms": 18.9,
+      "llm_turns": 0,
+      "tool_calls": 5,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "cache_creation_input_tokens": 0
+      },
+      "cost_usd": 0.0,
+      "report": {
+        "summary": "PAYMENT of 10.99 scored 0.002 (threshold 0.384, not flagged). Behaviour matches no known fraud pattern; 2 independent risk indicator(s). Recommended action: review.",
+        "suspected_pattern": "none",
+        "evidence": [
+          {
+            "claim": "Model score 0.002 is below the decision threshold 0.384",
+            "source_tool": "get_transaction",
+            "feature": "fraud_probability",
+            "value": 0.0019
+          },
+          {
+            "claim": "Device never used by this account",
+            "source_tool": "get_transaction",
+            "feature": "is_new_device",
+            "value": 1.0
+          },
+          {
+            "claim": "50% of the most similar labelled cases are fraud",
+            "source_tool": "find_similar_cases",
+            "feature": "similar_fraud_share",
+            "value": 0.5
+          },
+          {
+            "claim": "New device for user = 1 pushes the score towards fraud (+2.07 log-odds)",
+            "source_tool": "explain_prediction",
+            "feature": "is_new_device",
+            "value": 2.0682
+          },
+          {
+            "claim": "Time since previous txn = 26298 pushes the score towards legitimate (-1.95 log-odds)",
+            "source_tool": "explain_prediction",
+            "feature": "seconds_since_last_txn",
+            "value": -1.9524
+          },
+          {
+            "claim": "Account history length = 5 pushes the score towards legitimate (-1.93 log-odds)",
+            "source_tool": "explain_prediction",
+            "feature": "user_total_txns",
+            "value": -1.9269
+          },
+          {
+            "claim": "5 earlier logged transactions, average amount 8.79, 0 flagged",
+            "source_tool": "get_user_history",
+            "feature": "history_avg_amount",
+            "value": 8.792
+          }
+        ],
+        "policy_citations": [
+          {
+            "id": "escalation_policy#decision-matrix",
+            "reason": "action rules"
+          },
+          {
+            "id": "legitimate_patterns#big-ticket-purchases",
+            "reason": "retrieved for this case"
+          },
+          {
+            "id": "playbook_account_takeover#common-false-positives",
+            "reason": "retrieved for this case"
+          },
+          {
+            "id": "legitimate_patterns#new-phone",
+            "reason": "retrieved for this case"
+          }
+        ],
+        "recommended_action": "review",
+        "confidence": 0.5,
+        "uncertainty_notes": [
+          "Rule-based report (offline, no LLM): fixed escalation-policy rules, no judgement.",
+          "Similar cases are mostly fraud but no playbook pattern matches.",
+          "Similar-case labels come from simulated data; live traffic has no labels."
+        ],
+        "label": "offline (no LLM)"
+      }
+    },
+    {
+      "case_id": "g026",
+      "category": "fraud",
+      "pattern": "stealth",
+      "detail": null,
+      "expected_action": "review",
+      "acceptable_actions": [
+        "review",
+        "block"
+      ],
+      "action": "allow",
+      "exact": false,
+      "acceptable": false,
+      "suspected_pattern": "none",
+      "fraud_probability": 0.0127,
+      "flagged": false,
+      "produced_by": "offline",
+      "fallback_reason": null,
+      "attempts": 0,
+      "rejections": 0,
+      "schema_failures": 0,
+      "rejection_errors": [],
+      "faithfulness": 1.0,
+      "invented_features": 0,
+      "n_evidence": 5,
+      "n_citations": 4,
+      "valid_citations": 4,
+      "retrieved_citations": 3,
+      "playbook_cited": false,
+      "latency_ms": 18.9,
+      "llm_turns": 0,
+      "tool_calls": 5,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "cache_creation_input_tokens": 0
+      },
+      "cost_usd": 0.0,
+      "report": {
+        "summary": "PAYMENT of 107.76 scored 0.013 (threshold 0.384, not flagged). Behaviour matches no known fraud pattern; 0 independent risk indicator(s). Recommended action: allow.",
+        "suspected_pattern": "none",
+        "evidence": [
+          {
+            "claim": "Model score 0.013 is below the decision threshold 0.384",
+            "source_tool": "get_transaction",
+            "feature": "fraud_probability",
+            "value": 0.0127
+          },
+          {
+            "claim": "Time since previous txn = 95135 pushes the score towards legitimate (-2.42 log-odds)",
+            "source_tool": "explain_prediction",
+            "feature": "seconds_since_last_txn",
+            "value": -2.4222
+          },
+          {
+            "claim": "User's average amount = 96.5533 pushes the score towards legitimate (-2.02 log-odds)",
+            "source_tool": "explain_prediction",
+            "feature": "user_avg_amount",
+            "value": -2.0212
+          },
+          {
+            "claim": "Account history length = 3 pushes the score towards legitimate (-1.45 log-odds)",
+            "source_tool": "explain_prediction",
+            "feature": "user_total_txns",
+            "value": -1.4487
+          },
+          {
+            "claim": "3 earlier logged transactions, average amount 96.55, 0 flagged",
+            "source_tool": "get_user_history",
+            "feature": "history_avg_amount",
+            "value": 96.5533
+          }
+        ],
+        "policy_citations": [
+          {
+            "id": "escalation_policy#decision-matrix",
+            "reason": "action rules"
+          },
+          {
+            "id": "legitimate_patterns#big-ticket-purchases",
+            "reason": "retrieved for this case"
+          },
+          {
+            "id": "legitimate_patterns#new-phone",
+            "reason": "retrieved for this case"
+          },
+          {
+            "id": "playbook_account_takeover#common-false-positives",
+            "reason": "retrieved for this case"
+          }
+        ],
+        "recommended_action": "allow",
+        "confidence": 0.946,
+        "uncertainty_notes": [
+          "Rule-based report (offline, no LLM): fixed escalation-policy rules, no judgement.",
+          "Thin account history: amount ratios are unreliable.",
+          "Similar-case labels come from simulated data; live traffic has no labels."
+        ],
+        "label": "offline (no LLM)"
+      }
+    },
+    {
+      "case_id": "g027",
+      "category": "fraud",
+      "pattern": "stealth",
+      "detail": null,
+      "expected_action": "review",
+      "acceptable_actions": [
+        "review",
+        "block"
+      ],
+      "action": "allow",
+      "exact": false,
+      "acceptable": false,
+      "suspected_pattern": "none",
+      "fraud_probability": 0.0,
+      "flagged": false,
+      "produced_by": "offline",
+      "fallback_reason": null,
+      "attempts": 0,
+      "rejections": 0,
+      "schema_failures": 0,
+      "rejection_errors": [],
+      "faithfulness": 1.0,
+      "invented_features": 0,
+      "n_evidence": 5,
+      "n_citations": 4,
+      "valid_citations": 4,
+      "retrieved_citations": 3,
+      "playbook_cited": false,
+      "latency_ms": 19.0,
+      "llm_turns": 0,
+      "tool_calls": 5,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "cache_creation_input_tokens": 0
+      },
+      "cost_usd": 0.0,
+      "report": {
+        "summary": "PAYMENT of 75.23 scored 0.000 (threshold 0.384, not flagged). Behaviour matches no known fraud pattern; 1 independent risk indicator(s). Recommended action: allow.",
+        "suspected_pattern": "none",
+        "evidence": [
+          {
+            "claim": "Model score 0.000 is below the decision threshold 0.384",
+            "source_tool": "get_transaction",
+            "feature": "fraud_probability",
+            "value": 0.0
+          },
+          {
+            "claim": "Device never used by this account",
+            "source_tool": "get_transaction",
+            "feature": "is_new_device",
+            "value": 1.0
+          },
+          {
+            "claim": "User's average amount = 0 pushes the score towards legitimate (-3.21 log-odds)",
+            "source_tool": "explain_prediction",
+            "feature": "user_avg_amount",
+            "value": -3.2146
+          },
+          {
+            "claim": "Time since previous txn = 2.592e+06 pushes the score towards legitimate (-2.46 log-odds)",
+            "source_tool": "explain_prediction",
+            "feature": "seconds_since_last_txn",
+            "value": -2.4594
+          },
+          {
+            "claim": "Account history length = 0 pushes the score towards legitimate (-1.97 log-odds)",
+            "source_tool": "explain_prediction",
+            "feature": "user_total_txns",
+            "value": -1.9712
+          }
+        ],
+        "policy_citations": [
+          {
+            "id": "escalation_policy#decision-matrix",
+            "reason": "action rules"
+          },
+          {
+            "id": "legitimate_patterns#big-ticket-purchases",
+            "reason": "retrieved for this case"
+          },
+          {
+            "id": "legitimate_patterns#new-phone",
+            "reason": "retrieved for this case"
+          },
+          {
+            "id": "playbook_account_takeover#common-false-positives",
+            "reason": "retrieved for this case"
+          }
+        ],
+        "recommended_action": "allow",
+        "confidence": 0.85,
+        "uncertainty_notes": [
+          "Rule-based report (offline, no LLM): fixed escalation-policy rules, no judgement.",
+          "Thin account history: amount ratios are unreliable.",
+          "No earlier transactions of this account are in the prediction log.",
+          "Similar-case labels come from simulated data; live traffic has no labels."
+        ],
+        "label": "offline (no LLM)"
+      }
+    },
+    {
+      "case_id": "g028",
+      "category": "fraud",
+      "pattern": "stealth",
+      "detail": null,
+      "expected_action": "review",
+      "acceptable_actions": [
+        "review",
+        "block"
+      ],
+      "action": "review",
+      "exact": true,
+      "acceptable": true,
+      "suspected_pattern": "stealth",
+      "fraud_probability": 0.0046,
+      "flagged": false,
+      "produced_by": "offline",
+      "fallback_reason": null,
+      "attempts": 0,
+      "rejections": 0,
+      "schema_failures": 0,
+      "rejection_errors": [],
+      "faithfulness": 1.0,
+      "invented_features": 0,
+      "n_evidence": 6,
+      "n_citations": 4,
+      "valid_citations": 4,
+      "retrieved_citations": 3,
+      "playbook_cited": true,
+      "latency_ms": 19.0,
+      "llm_turns": 0,
+      "tool_calls": 5,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "cache_creation_input_tokens": 0
+      },
+      "cost_usd": 0.0,
+      "report": {
+        "summary": "PAYMENT of 27.88 scored 0.005 (threshold 0.384, not flagged). Behaviour matches stealth fraud; 1 independent risk indicator(s). Recommended action: review.",
+        "suspected_pattern": "stealth",
+        "evidence": [
+          {
+            "claim": "Model score 0.005 is below the decision threshold 0.384",
+            "source_tool": "get_transaction",
+            "feature": "fraud_probability",
+            "value": 0.0046
+          },
+          {
+            "claim": "New merchant with an amount 2.6x the user's average",
+            "source_tool": "get_transaction",
+            "feature": "amount_to_avg_ratio",
+            "value": 2.5568
+          },
+          {
+            "claim": "Time since previous txn = 47119 pushes the score towards legitimate (-2.69 log-odds)",
+            "source_tool": "explain_prediction",
+            "feature": "seconds_since_last_txn",
+            "value": -2.6884
+          },
+          {
+            "claim": "Amount = 27.88 pushes the score towards legitimate (-1.36 log-odds)",
+            "source_tool": "explain_prediction",
+            "feature": "amount",
+            "value": -1.3556
+          },
+          {
+            "claim": "New merchant for user = 1 pushes the score towards fraud (+1.30 log-odds)",
+            "source_tool": "explain_prediction",
+            "feature": "is_new_merchant",
+            "value": 1.2953
+          },
+          {
+            "claim": "10 earlier logged transactions, average amount 16.19, 0 flagged",
+            "source_tool": "get_user_history",
+            "feature": "history_avg_amount",
+            "value": 16.192
+          }
+        ],
+        "policy_citations": [
+          {
+            "id": "escalation_policy#decision-matrix",
+            "reason": "action rules"
+          },
+          {
+            "id": "playbook_stealth_fraud#recommended-response",
+            "reason": "pattern playbook"
+          },
+          {
+            "id": "playbook_stealth_fraud#pattern-description",
+            "reason": "retrieved for this case"
+          },
+          {
+            "id": "playbook_stealth_fraud#key-signals",
+            "reason": "retrieved for this case"
+          }
+        ],
+        "recommended_action": "review",
+        "confidence": 0.5,
+        "uncertainty_notes": [
+          "Rule-based report (offline, no LLM): fixed escalation-policy rules, no judgement.",
+          "Similar-case labels come from simulated data; live traffic has no labels."
+        ],
+        "label": "offline (no LLM)"
+      }
+    },
+    {
+      "case_id": "g029",
+      "category": "fraud",
+      "pattern": "stealth",
+      "detail": null,
+      "expected_action": "review",
+      "acceptable_actions": [
+        "review",
+        "block"
+      ],
+      "action": "review",
+      "exact": true,
+      "acceptable": true,
+      "suspected_pattern": "stealth",
+      "fraud_probability": 0.0005,
+      "flagged": false,
+      "produced_by": "offline",
+      "fallback_reason": null,
+      "attempts": 0,
+      "rejections": 0,
+      "schema_failures": 0,
+      "rejection_errors": [],
+      "faithfulness": 1.0,
+      "invented_features": 0,
+      "n_evidence": 6,
+      "n_citations": 4,
+      "valid_citations": 4,
+      "retrieved_citations": 3,
+      "playbook_cited": true,
+      "latency_ms": 18.5,
+      "llm_turns": 0,
+      "tool_calls": 5,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "cache_creation_input_tokens": 0
+      },
+      "cost_usd": 0.0,
+      "report": {
+        "summary": "PAYMENT of 28.42 scored 0.001 (threshold 0.384, not flagged). Behaviour matches stealth fraud; 1 independent risk indicator(s). Recommended action: review.",
+        "suspected_pattern": "stealth",
+        "evidence": [
+          {
+            "claim": "Model score 0.001 is below the decision threshold 0.384",
+            "source_tool": "get_transaction",
+            "feature": "fraud_probability",
+            "value": 0.0005
+          },
+          {
+            "claim": "New merchant with an amount 2.9x the user's average",
+            "source_tool": "get_transaction",
+            "feature": "amount_to_avg_ratio",
+            "value": 2.9029
+          },
+          {
+            "claim": "Time since previous txn = 63684 pushes the score towards legitimate (-3.55 log-odds)",
+            "source_tool": "explain_prediction",
+            "feature": "seconds_since_last_txn",
+            "value": -3.5531
+          },
+          {
+            "claim": "Amount = 28.42 pushes the score towards legitimate (-1.29 log-odds)",
+            "source_tool": "explain_prediction",
+            "feature": "amount",
+            "value": -1.2915
+          },
+          {
+            "claim": "New merchant for user = 1 pushes the score towards fraud (+1.24 log-odds)",
+            "source_tool": "explain_prediction",
+            "feature": "is_new_merchant",
+            "value": 1.2359
+          },
+          {
+            "claim": "10 earlier logged transactions, average amount 6.62, 0 flagged",
+            "source_tool": "get_user_history",
+            "feature": "history_avg_amount",
+            "value": 6.621
+          }
+        ],
+        "policy_citations": [
+          {
+            "id": "escalation_policy#decision-matrix",
+            "reason": "action rules"
+          },
+          {
+            "id": "playbook_stealth_fraud#recommended-response",
+            "reason": "pattern playbook"
+          },
+          {
+            "id": "playbook_stealth_fraud#pattern-description",
+            "reason": "retrieved for this case"
+          },
+          {
+            "id": "playbook_stealth_fraud#key-signals",
+            "reason": "retrieved for this case"
+          }
+        ],
+        "recommended_action": "review",
+        "confidence": 0.5,
+        "uncertainty_notes": [
+          "Rule-based report (offline, no LLM): fixed escalation-policy rules, no judgement.",
+          "Similar-case labels come from simulated data; live traffic has no labels."
+        ],
+        "label": "offline (no LLM)"
+      }
+    },
+    {
+      "case_id": "g030",
+      "category": "fraud",
+      "pattern": "stealth",
+      "detail": null,
+      "expected_action": "review",
+      "acceptable_actions": [
+        "review",
+        "block"
+      ],
+      "action": "review",
+      "exact": true,
+      "acceptable": true,
+      "suspected_pattern": "stealth",
+      "fraud_probability": 0.0144,
+      "flagged": false,
+      "produced_by": "offline",
+      "fallback_reason": null,
+      "attempts": 0,
+      "rejections": 0,
+      "schema_failures": 0,
+      "rejection_errors": [],
+      "faithfulness": 1.0,
+      "invented_features": 0,
+      "n_evidence": 6,
+      "n_citations": 4,
+      "valid_citations": 4,
+      "retrieved_citations": 3,
+      "playbook_cited": true,
+      "latency_ms": 19.3,
+      "llm_turns": 0,
+      "tool_calls": 5,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "cache_creation_input_tokens": 0
+      },
+      "cost_usd": 0.0,
+      "report": {
+        "summary": "PAYMENT of 22.68 scored 0.014 (threshold 0.384, not flagged). Behaviour matches stealth fraud; 1 independent risk indicator(s). Recommended action: review.",
+        "suspected_pattern": "stealth",
+        "evidence": [
+          {
+            "claim": "Model score 0.014 is below the decision threshold 0.384",
+            "source_tool": "get_transaction",
+            "feature": "fraud_probability",
+            "value": 0.0144
+          },
+          {
+            "claim": "New merchant with an amount 1.7x the user's average",
+            "source_tool": "get_transaction",
+            "feature": "amount_to_avg_ratio",
+            "value": 1.6835
+          },
+          {
+            "claim": "Time since previous txn = 34430 pushes the score towards legitimate (-2.32 log-odds)",
+            "source_tool": "explain_prediction",
+            "feature": "seconds_since_last_txn",
+            "value": -2.3189
+          },
+          {
+            "claim": "Amount = 22.68 pushes the score towards legitimate (-1.45 log-odds)",
+            "source_tool": "explain_prediction",
+            "feature": "amount",
+            "value": -1.4535
+          },
+          {
+            "claim": "New merchant for user = 1 pushes the score towards fraud (+1.25 log-odds)",
+            "source_tool": "explain_prediction",
+            "feature": "is_new_merchant",
+            "value": 1.251
+          },
+          {
+            "claim": "10 earlier logged transactions, average amount 8.15, 0 flagged",
+            "source_tool": "get_user_history",
+            "feature": "history_avg_amount",
+            "value": 8.155
+          }
+        ],
+        "policy_citations": [
+          {
+            "id": "escalation_policy#decision-matrix",
+            "reason": "action rules"
+          },
+          {
+            "id": "playbook_stealth_fraud#recommended-response",
+            "reason": "pattern playbook"
+          },
+          {
+            "id": "playbook_stealth_fraud#pattern-description",
+            "reason": "retrieved for this case"
+          },
+          {
+            "id": "playbook_stealth_fraud#key-signals",
+            "reason": "retrieved for this case"
+          }
+        ],
+        "recommended_action": "review",
+        "confidence": 0.5,
+        "uncertainty_notes": [
+          "Rule-based report (offline, no LLM): fixed escalation-policy rules, no judgement.",
+          "Similar-case labels come from simulated data; live traffic has no labels."
+        ],
+        "label": "offline (no LLM)"
+      }
+    },
+    {
+      "case_id": "g031",
+      "category": "fraud",
+      "pattern": "stealth",
+      "detail": null,
+      "expected_action": "review",
+      "acceptable_actions": [
+        "review",
+        "block"
+      ],
+      "action": "allow",
+      "exact": false,
+      "acceptable": false,
+      "suspected_pattern": "none",
+      "fraud_probability": 0.0003,
+      "flagged": false,
+      "produced_by": "offline",
+      "fallback_reason": null,
+      "attempts": 0,
+      "rejections": 0,
+      "schema_failures": 0,
+      "rejection_errors": [],
+      "faithfulness": 1.0,
+      "invented_features": 0,
+      "n_evidence": 5,
+      "n_citations": 4,
+      "valid_citations": 4,
+      "retrieved_citations": 3,
+      "playbook_cited": false,
+      "latency_ms": 18.6,
+      "llm_turns": 0,
+      "tool_calls": 5,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "cache_creation_input_tokens": 0
+      },
+      "cost_usd": 0.0,
+      "report": {
+        "summary": "PAYMENT of 8.52 scored 0.000 (threshold 0.384, not flagged). Behaviour matches no known fraud pattern; 0 independent risk indicator(s). Recommended action: allow.",
+        "suspected_pattern": "none",
+        "evidence": [
+          {
+            "claim": "Model score 0.000 is below the decision threshold 0.384",
+            "source_tool": "get_transaction",
+            "feature": "fraud_probability",
+            "value": 0.0003
+          },
+          {
+            "claim": "Time since previous txn = 10509 pushes the score towards legitimate (-2.51 log-odds)",
+            "source_tool": "explain_prediction",
+            "feature": "seconds_since_last_txn",
+            "value": -2.5108
+          },
+          {
+            "claim": "User's average amount = 8.3692 pushes the score towards legitimate (-1.55 log-odds)",
+            "source_tool": "explain_prediction",
+            "feature": "user_avg_amount",
+            "value": -1.5548
+          },
+          {
+            "claim": "Amount = 8.52 pushes the score towards legitimate (-1.45 log-odds)",
+            "source_tool": "explain_prediction",
+            "feature": "amount",
+            "value": -1.45
+          },
+          {
+            "claim": "10 earlier logged transactions, average amount 14.54, 0 flagged",
+            "source_tool": "get_user_history",
+            "feature": "history_avg_amount",
+            "value": 14.544
+          }
+        ],
+        "policy_citations": [
+          {
+            "id": "escalation_policy#decision-matrix",
+            "reason": "action rules"
+          },
+          {
+            "id": "legitimate_patterns#big-ticket-purchases",
+            "reason": "retrieved for this case"
+          },
+          {
+            "id": "legitimate_patterns#new-phone",
+            "reason": "retrieved for this case"
+          },
+          {
+            "id": "playbook_account_takeover#common-false-positives",
+            "reason": "retrieved for this case"
+          }
+        ],
+        "recommended_action": "allow",
+        "confidence": 0.95,
+        "uncertainty_notes": [
+          "Rule-based report (offline, no LLM): fixed escalation-policy rules, no judgement.",
+          "Similar-case labels come from simulated data; live traffic has no labels."
+        ],
+        "label": "offline (no LLM)"
+      }
+    },
+    {
+      "case_id": "g032",
+      "category": "fraud",
+      "pattern": "stealth",
+      "detail": null,
+      "expected_action": "review",
+      "acceptable_actions": [
+        "review",
+        "block"
+      ],
+      "action": "allow",
+      "exact": false,
+      "acceptable": false,
+      "suspected_pattern": "none",
+      "fraud_probability": 0.0018,
+      "flagged": false,
+      "produced_by": "offline",
+      "fallback_reason": null,
+      "attempts": 0,
+      "rejections": 0,
+      "schema_failures": 0,
+      "rejection_errors": [],
+      "faithfulness": 1.0,
+      "invented_features": 0,
+      "n_evidence": 6,
+      "n_citations": 4,
+      "valid_citations": 4,
+      "retrieved_citations": 3,
+      "playbook_cited": false,
+      "latency_ms": 18.9,
+      "llm_turns": 0,
+      "tool_calls": 5,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "cache_creation_input_tokens": 0
+      },
+      "cost_usd": 0.0,
+      "report": {
+        "summary": "PAYMENT of 93.03 scored 0.002 (threshold 0.384, not flagged). Behaviour matches no known fraud pattern; 1 independent risk indicator(s). Recommended action: allow.",
+        "suspected_pattern": "none",
+        "evidence": [
+          {
+            "claim": "Model score 0.002 is below the decision threshold 0.384",
+            "source_tool": "get_transaction",
+            "feature": "fraud_probability",
+            "value": 0.0018
+          },
+          {
+            "claim": "Device never used by this account",
+            "source_tool": "get_transaction",
+            "feature": "is_new_device",
+            "value": 1.0
+          },
+          {
+            "claim": "Time since previous txn = 551001 pushes the score towards legitimate (-1.99 log-odds)",
+            "source_tool": "explain_prediction",
+            "feature": "seconds_since_last_txn",
+            "value": -1.9866
+          },
+          {
+            "claim": "Account history length = 6 pushes the score towards legitimate (-1.99 log-odds)",
+            "source_tool": "explain_prediction",
+            "feature": "user_total_txns",
+            "value": -1.985
+          },
+          {
+            "claim": "Amount = 93.03 pushes the score towards legitimate (-1.79 log-odds)",
+            "source_tool": "explain_prediction",
+            "feature": "amount",
+            "value": -1.7851
+          },
+          {
+            "claim": "6 earlier logged transactions, average amount 84.61, 0 flagged",
+            "source_tool": "get_user_history",
+            "feature": "history_avg_amount",
+            "value": 84.6133
+          }
+        ],
+        "policy_citations": [
+          {
+            "id": "escalation_policy#decision-matrix",
+            "reason": "action rules"
+          },
+          {
+            "id": "legitimate_patterns#big-ticket-purchases",
+            "reason": "retrieved for this case"
+          },
+          {
+            "id": "legitimate_patterns#new-phone",
+            "reason": "retrieved for this case"
+          },
+          {
+            "id": "playbook_account_takeover#common-false-positives",
+            "reason": "retrieved for this case"
+          }
+        ],
+        "recommended_action": "allow",
+        "confidence": 0.849,
+        "uncertainty_notes": [
+          "Rule-based report (offline, no LLM): fixed escalation-policy rules, no judgement.",
+          "Similar-case labels come from simulated data; live traffic has no labels."
+        ],
+        "label": "offline (no LLM)"
+      }
+    },
+    {
+      "case_id": "g033",
+      "category": "hard_legit",
+      "pattern": "none",
+      "detail": "travel",
+      "expected_action": "allow",
+      "acceptable_actions": [
+        "allow",
+        "review"
+      ],
+      "action": "allow",
+      "exact": true,
+      "acceptable": true,
+      "suspected_pattern": "none",
+      "fraud_probability": 0.0,
+      "flagged": false,
+      "produced_by": "offline",
+      "fallback_reason": null,
+      "attempts": 0,
+      "rejections": 0,
+      "schema_failures": 0,
+      "rejection_errors": [],
+      "faithfulness": 1.0,
+      "invented_features": 0,
+      "n_evidence": 5,
+      "n_citations": 4,
+      "valid_citations": 4,
+      "retrieved_citations": 3,
+      "playbook_cited": false,
+      "latency_ms": 19.5,
+      "llm_turns": 0,
+      "tool_calls": 5,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "cache_creation_input_tokens": 0
+      },
+      "cost_usd": 0.0,
+      "report": {
+        "summary": "PAYMENT of 41.20 scored 0.000 (threshold 0.384, not flagged). Behaviour matches no known fraud pattern; 0 independent risk indicator(s). Recommended action: allow.",
+        "suspected_pattern": "none",
+        "evidence": [
+          {
+            "claim": "Model score 0.000 is below the decision threshold 0.384",
+            "source_tool": "get_transaction",
+            "feature": "fraud_probability",
+            "value": 0.0
+          },
+          {
+            "claim": "Abroad (country is not home) = 1 pushes the score towards fraud (+3.14 log-odds)",
+            "source_tool": "explain_prediction",
+            "feature": "is_foreign",
+            "value": 3.1411
+          },
+          {
+            "claim": "New merchant for user = 0 pushes the score towards legitimate (-2.86 log-odds)",
+            "source_tool": "explain_prediction",
+            "feature": "is_new_merchant",
+            "value": -2.8559
+          },
+          {
+            "claim": "Time since previous txn = 4401 pushes the score towards legitimate (-2.62 log-odds)",
+            "source_tool": "explain_prediction",
+            "feature": "seconds_since_last_txn",
+            "value": -2.6163
+          },
+          {
+            "claim": "10 earlier logged transactions, average amount 234.90, 0 flagged",
+            "source_tool": "get_user_history",
+            "feature": "history_avg_amount",
+            "value": 234.904
+          }
+        ],
+        "policy_citations": [
+          {
+            "id": "escalation_policy#decision-matrix",
+            "reason": "action rules"
+          },
+          {
+            "id": "legitimate_patterns#big-ticket-purchases",
+            "reason": "retrieved for this case"
+          },
+          {
+            "id": "legitimate_patterns#new-phone",
+            "reason": "retrieved for this case"
+          },
+          {
+            "id": "playbook_account_takeover#common-false-positives",
+            "reason": "retrieved for this case"
+          }
+        ],
+        "recommended_action": "allow",
+        "confidence": 0.95,
+        "uncertainty_notes": [
+          "Rule-based report (offline, no LLM): fixed escalation-policy rules, no judgement.",
+          "Similar-case labels come from simulated data; live traffic has no labels."
+        ],
+        "label": "offline (no LLM)"
+      }
+    },
+    {
+      "case_id": "g034",
+      "category": "hard_legit",
+      "pattern": "none",
+      "detail": "travel",
+      "expected_action": "allow",
+      "acceptable_actions": [
+        "allow",
+        "review"
+      ],
+      "action": "allow",
+      "exact": true,
+      "acceptable": true,
+      "suspected_pattern": "none",
+      "fraud_probability": 0.0009,
+      "flagged": false,
+      "produced_by": "offline",
+      "fallback_reason": null,
+      "attempts": 0,
+      "rejections": 0,
+      "schema_failures": 0,
+      "rejection_errors": [],
+      "faithfulness": 1.0,
+      "invented_features": 0,
+      "n_evidence": 6,
+      "n_citations": 4,
+      "valid_citations": 4,
+      "retrieved_citations": 3,
+      "playbook_cited": false,
+      "latency_ms": 20.2,
+      "llm_turns": 0,
+      "tool_calls": 5,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "cache_creation_input_tokens": 0
+      },
+      "cost_usd": 0.0,
+      "report": {
+        "summary": "PAYMENT of 720.65 scored 0.001 (threshold 0.384, not flagged). Behaviour matches no known fraud pattern; 1 independent risk indicator(s). Recommended action: allow.",
+        "suspected_pattern": "none",
+        "evidence": [
+          {
+            "claim": "Model score 0.001 is below the decision threshold 0.384",
+            "source_tool": "get_transaction",
+            "feature": "fraud_probability",
+            "value": 0.0009
+          },
+          {
+            "claim": "First transaction from this foreign country",
+            "source_tool": "get_transaction",
+            "feature": "is_new_country",
+            "value": 1.0
+          },
+          {
+            "claim": "Abroad (country is not home) = 1 pushes the score towards fraud (+4.09 log-odds)",
+            "source_tool": "explain_prediction",
+            "feature": "is_foreign",
+            "value": 4.0925
+          },
+          {
+            "claim": "New merchant for user = 0 pushes the score towards legitimate (-3.33 log-odds)",
+            "source_tool": "explain_prediction",
+            "feature": "is_new_merchant",
+            "value": -3.3333
+          },
+          {
+            "claim": "Time since previous txn = 91385 pushes the score towards legitimate (-2.42 log-odds)",
+            "source_tool": "explain_prediction",
+            "feature": "seconds_since_last_txn",
+            "value": -2.4219
+          },
+          {
+            "claim": "10 earlier logged transactions, average amount 172.24, 0 flagged",
+            "source_tool": "get_user_history",
+            "feature": "history_avg_amount",
+            "value": 172.235
+          }
+        ],
+        "policy_citations": [
+          {
+            "id": "escalation_policy#decision-matrix",
+            "reason": "action rules"
+          },
+          {
+            "id": "legitimate_patterns#big-ticket-purchases",
+            "reason": "retrieved for this case"
+          },
+          {
+            "id": "legitimate_patterns#new-phone",
+            "reason": "retrieved for this case"
+          },
+          {
+            "id": "playbook_account_takeover#common-false-positives",
+            "reason": "retrieved for this case"
+          }
+        ],
+        "recommended_action": "allow",
+        "confidence": 0.85,
+        "uncertainty_notes": [
+          "Rule-based report (offline, no LLM): fixed escalation-policy rules, no judgement.",
+          "Similar-case labels come from simulated data; live traffic has no labels."
+        ],
+        "label": "offline (no LLM)"
+      }
+    },
+    {
+      "case_id": "g035",
+      "category": "hard_legit",
+      "pattern": "none",
+      "detail": "travel",
+      "expected_action": "allow",
+      "acceptable_actions": [
+        "allow",
+        "review"
+      ],
+      "action": "allow",
+      "exact": true,
+      "acceptable": true,
+      "suspected_pattern": "none",
+      "fraud_probability": 0.3592,
+      "flagged": false,
+      "produced_by": "offline",
+      "fallback_reason": null,
+      "attempts": 0,
+      "rejections": 0,
+      "schema_failures": 0,
+      "rejection_errors": [],
+      "faithfulness": 1.0,
+      "invented_features": 0,
+      "n_evidence": 6,
+      "n_citations": 4,
+      "valid_citations": 4,
+      "retrieved_citations": 3,
+      "playbook_cited": false,
+      "latency_ms": 19.8,
+      "llm_turns": 0,
+      "tool_calls": 5,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "cache_creation_input_tokens": 0
+      },
+      "cost_usd": 0.0,
+      "report": {
+        "summary": "TRANSFER of 4.63 scored 0.359 (threshold 0.384, not flagged). Behaviour matches no known fraud pattern; 1 independent risk indicator(s). Recommended action: allow.",
+        "suspected_pattern": "none",
+        "evidence": [
+          {
+            "claim": "Model score 0.359 is below the decision threshold 0.384",
+            "source_tool": "get_transaction",
+            "feature": "fraud_probability",
+            "value": 0.3592
+          },
+          {
+            "claim": "First transaction from this foreign country",
+            "source_tool": "get_transaction",
+            "feature": "is_new_country",
+            "value": 1.0
+          },
+          {
+            "claim": "Abroad (country is not home) = 1 pushes the score towards fraud (+4.96 log-odds)",
+            "source_tool": "explain_prediction",
+            "feature": "is_foreign",
+            "value": 4.9618
+          },
+          {
+            "claim": "Time since previous txn = 183089 pushes the score towards legitimate (-3.34 log-odds)",
+            "source_tool": "explain_prediction",
+            "feature": "seconds_since_last_txn",
+            "value": -3.3401
+          },
+          {
+            "claim": "Type is PAYMENT = 0 pushes the score towards legitimate (-1.70 log-odds)",
+            "source_tool": "explain_prediction",
+            "feature": "type_PAYMENT",
+            "value": -1.6958
+          },
+          {
+            "claim": "10 earlier logged transactions, average amount 10.87, 0 flagged",
+            "source_tool": "get_user_history",
+            "feature": "history_avg_amount",
+            "value": 10.873
+          }
+        ],
+        "policy_citations": [
+          {
+            "id": "escalation_policy#decision-matrix",
+            "reason": "action rules"
+          },
+          {
+            "id": "legitimate_patterns#big-ticket-purchases",
+            "reason": "retrieved for this case"
+          },
+          {
+            "id": "legitimate_patterns#new-phone",
+            "reason": "retrieved for this case"
+          },
+          {
+            "id": "playbook_account_takeover#common-false-positives",
+            "reason": "retrieved for this case"
+          }
+        ],
+        "recommended_action": "allow",
+        "confidence": 0.724,
+        "uncertainty_notes": [
+          "Rule-based report (offline, no LLM): fixed escalation-policy rules, no judgement.",
+          "Score is close to the threshold; small feature changes could flip it.",
+          "Similar-case labels come from simulated data; live traffic has no labels."
+        ],
+        "label": "offline (no LLM)"
+      }
+    },
+    {
+      "case_id": "g036",
+      "category": "hard_legit",
+      "pattern": "none",
+      "detail": "big-ticket",
+      "expected_action": "allow",
+      "acceptable_actions": [
+        "allow",
+        "review"
+      ],
+      "action": "review",
+      "exact": false,
+      "acceptable": true,
+      "suspected_pattern": "none",
+      "fraud_probability": 0.0002,
+      "flagged": false,
+      "produced_by": "offline",
+      "fallback_reason": null,
+      "attempts": 0,
+      "rejections": 0,
+      "schema_failures": 0,
+      "rejection_errors": [],
+      "faithfulness": 1.0,
+      "invented_features": 0,
+      "n_evidence": 7,
+      "n_citations": 4,
+      "valid_citations": 4,
+      "retrieved_citations": 3,
+      "playbook_cited": false,
+      "latency_ms": 19.2,
+      "llm_turns": 0,
+      "tool_calls": 5,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "cache_creation_input_tokens": 0
+      },
+      "cost_usd": 0.0,
+      "report": {
+        "summary": "TRANSFER of 202.45 scored 0.000 (threshold 0.384, not flagged). Behaviour matches no known fraud pattern; 2 independent risk indicator(s). Recommended action: review.",
+        "suspected_pattern": "none",
+        "evidence": [
+          {
+            "claim": "Model score 0.000 is below the decision threshold 0.384",
+            "source_tool": "get_transaction",
+            "feature": "fraud_probability",
+            "value": 0.0002
+          },
+          {
+            "claim": "New merchant with an amount 6.6x the user's average",
+            "source_tool": "get_transaction",
+            "feature": "amount_to_avg_ratio",
+            "value": 6.5798
+          },
+          {
+            "claim": "TRANSFER/CASH_OUT at 6.6x the user's average amount",
+            "source_tool": "get_transaction",
+            "feature": "amount_to_avg_ratio",
+            "value": 6.5798
+          },
+          {
+            "claim": "Time since previous txn = 4945 pushes the score towards legitimate (-2.60 log-odds)",
+            "source_tool": "explain_prediction",
+            "feature": "seconds_since_last_txn",
+            "value": -2.6015
+          },
+          {
+            "claim": "Type is PAYMENT = 0 pushes the score towards legitimate (-1.40 log-odds)",
+            "source_tool": "explain_prediction",
+            "feature": "type_PAYMENT",
+            "value": -1.3959
+          },
+          {
+            "claim": "New merchant for user = 1 pushes the score towards fraud (+1.15 log-odds)",
+            "source_tool": "explain_prediction",
+            "feature": "is_new_merchant",
+            "value": 1.1504
+          },
+          {
+            "claim": "10 earlier logged transactions, average amount 25.97, 0 flagged",
+            "source_tool": "get_user_history",
+            "feature": "history_avg_amount",
+            "value": 25.968
+          }
+        ],
+        "policy_citations": [
+          {
+            "id": "escalation_policy#decision-matrix",
+            "reason": "action rules"
+          },
+          {
+            "id": "legitimate_patterns#big-ticket-purchases",
+            "reason": "retrieved for this case"
+          },
+          {
+            "id": "playbook_account_takeover#common-false-positives",
+            "reason": "retrieved for this case"
+          },
+          {
+            "id": "legitimate_patterns#new-phone",
+            "reason": "retrieved for this case"
+          }
+        ],
+        "recommended_action": "review",
+        "confidence": 0.5,
+        "uncertainty_notes": [
+          "Rule-based report (offline, no LLM): fixed escalation-policy rules, no judgement.",
+          "Similar-case labels come from simulated data; live traffic has no labels."
+        ],
+        "label": "offline (no LLM)"
+      }
+    },
+    {
+      "case_id": "g037",
+      "category": "hard_legit",
+      "pattern": "none",
+      "detail": "big-ticket",
+      "expected_action": "allow",
+      "acceptable_actions": [
+        "allow",
+        "review"
+      ],
+      "action": "allow",
+      "exact": true,
+      "acceptable": true,
+      "suspected_pattern": "none",
+      "fraud_probability": 0.0,
+      "flagged": false,
+      "produced_by": "offline",
+      "fallback_reason": null,
+      "attempts": 0,
+      "rejections": 0,
+      "schema_failures": 0,
+      "rejection_errors": [],
+      "faithfulness": 1.0,
+      "invented_features": 0,
+      "n_evidence": 5,
+      "n_citations": 4,
+      "valid_citations": 4,
+      "retrieved_citations": 3,
+      "playbook_cited": false,
+      "latency_ms": 19.0,
+      "llm_turns": 0,
+      "tool_calls": 5,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "cache_creation_input_tokens": 0
+      },
+      "cost_usd": 0.0,
+      "report": {
+        "summary": "DEBIT of 1096.17 scored 0.000 (threshold 0.384, not flagged). Behaviour matches no known fraud pattern; 0 independent risk indicator(s). Recommended action: allow.",
+        "suspected_pattern": "none",
+        "evidence": [
+          {
+            "claim": "Model score 0.000 is below the decision threshold 0.384",
+            "source_tool": "get_transaction",
+            "feature": "fraud_probability",
+            "value": 0.0
+          },
+          {
+            "claim": "New merchant for user = 0 pushes the score towards legitimate (-3.23 log-odds)",
+            "source_tool": "explain_prediction",
+            "feature": "is_new_merchant",
+            "value": -3.2266
+          },
+          {
+            "claim": "Time since previous txn = 6208 pushes the score towards legitimate (-1.74 log-odds)",
+            "source_tool": "explain_prediction",
+            "feature": "seconds_since_last_txn",
+            "value": -1.7396
+          },
+          {
+            "claim": "Type is DEBIT = 1 pushes the score towards legitimate (-1.50 log-odds)",
+            "source_tool": "explain_prediction",
+            "feature": "type_DEBIT",
+            "value": -1.498
+          },
+          {
+            "claim": "10 earlier logged transactions, average amount 112.79, 0 flagged",
+            "source_tool": "get_user_history",
+            "feature": "history_avg_amount",
+            "value": 112.789
+          }
+        ],
+        "policy_citations": [
+          {
+            "id": "escalation_policy#decision-matrix",
+            "reason": "action rules"
+          },
+          {
+            "id": "legitimate_patterns#big-ticket-purchases",
+            "reason": "retrieved for this case"
+          },
+          {
+            "id": "legitimate_patterns#new-phone",
+            "reason": "retrieved for this case"
+          },
+          {
+            "id": "playbook_account_takeover#common-false-positives",
+            "reason": "retrieved for this case"
+          }
+        ],
+        "recommended_action": "allow",
+        "confidence": 0.95,
+        "uncertainty_notes": [
+          "Rule-based report (offline, no LLM): fixed escalation-policy rules, no judgement.",
+          "Similar-case labels come from simulated data; live traffic has no labels."
+        ],
+        "label": "offline (no LLM)"
+      }
+    },
+    {
+      "case_id": "g038",
+      "category": "hard_legit",
+      "pattern": "none",
+      "detail": "big-ticket",
+      "expected_action": "allow",
+      "acceptable_actions": [
+        "allow",
+        "review"
+      ],
+      "action": "allow",
+      "exact": true,
+      "acceptable": true,
+      "suspected_pattern": "none",
+      "fraud_probability": 0.0,
+      "flagged": false,
+      "produced_by": "offline",
+      "fallback_reason": null,
+      "attempts": 0,
+      "rejections": 0,
+      "schema_failures": 0,
+      "rejection_errors": [],
+      "faithfulness": 1.0,
+      "invented_features": 0,
+      "n_evidence": 5,
+      "n_citations": 4,
+      "valid_citations": 4,
+      "retrieved_citations": 3,
+      "playbook_cited": false,
+      "latency_ms": 19.6,
+      "llm_turns": 0,
+      "tool_calls": 5,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "cache_creation_input_tokens": 0
+      },
+      "cost_usd": 0.0,
+      "report": {
+        "summary": "PAYMENT of 368.95 scored 0.000 (threshold 0.384, not flagged). Behaviour matches no known fraud pattern; 0 independent risk indicator(s). Recommended action: allow.",
+        "suspected_pattern": "none",
+        "evidence": [
+          {
+            "claim": "Model score 0.000 is below the decision threshold 0.384",
+            "source_tool": "get_transaction",
+            "feature": "fraud_probability",
+            "value": 0.0
+          },
+          {
+            "claim": "New merchant for user = 0 pushes the score towards legitimate (-3.45 log-odds)",
+            "source_tool": "explain_prediction",
+            "feature": "is_new_merchant",
+            "value": -3.4469
+          },
+          {
+            "claim": "Time since previous txn = 5344 pushes the score towards legitimate (-1.40 log-odds)",
+            "source_tool": "explain_prediction",
+            "feature": "seconds_since_last_txn",
+            "value": -1.3972
+          },
+          {
+            "claim": "Hour of day (UTC) = 19 pushes the score towards legitimate (-1.38 log-odds)",
+            "source_tool": "explain_prediction",
+            "feature": "hour_of_day",
+            "value": -1.3838
+          },
+          {
+            "claim": "10 earlier logged transactions, average amount 29.88, 0 flagged",
+            "source_tool": "get_user_history",
+            "feature": "history_avg_amount",
+            "value": 29.875
+          }
+        ],
+        "policy_citations": [
+          {
+            "id": "escalation_policy#decision-matrix",
+            "reason": "action rules"
+          },
+          {
+            "id": "legitimate_patterns#big-ticket-purchases",
+            "reason": "retrieved for this case"
+          },
+          {
+            "id": "legitimate_patterns#new-phone",
+            "reason": "retrieved for this case"
+          },
+          {
+            "id": "playbook_account_takeover#common-false-positives",
+            "reason": "retrieved for this case"
+          }
+        ],
+        "recommended_action": "allow",
+        "confidence": 0.95,
+        "uncertainty_notes": [
+          "Rule-based report (offline, no LLM): fixed escalation-policy rules, no judgement.",
+          "Similar-case labels come from simulated data; live traffic has no labels."
+        ],
+        "label": "offline (no LLM)"
+      }
+    },
+    {
+      "case_id": "g039",
+      "category": "hard_legit",
+      "pattern": "none",
+      "detail": "new phone",
+      "expected_action": "allow",
+      "acceptable_actions": [
+        "allow",
+        "review"
+      ],
+      "action": "review",
+      "exact": false,
+      "acceptable": true,
+      "suspected_pattern": "none",
+      "fraud_probability": 0.0009,
+      "flagged": false,
+      "produced_by": "offline",
+      "fallback_reason": null,
+      "attempts": 0,
+      "rejections": 0,
+      "schema_failures": 0,
+      "rejection_errors": [],
+      "faithfulness": 1.0,
+      "invented_features": 0,
+      "n_evidence": 7,
+      "n_citations": 4,
+      "valid_citations": 4,
+      "retrieved_citations": 3,
+      "playbook_cited": false,
+      "latency_ms": 19.2,
+      "llm_turns": 0,
+      "tool_calls": 5,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "cache_creation_input_tokens": 0
+      },
+      "cost_usd": 0.0,
+      "report": {
+        "summary": "PAYMENT of 59.32 scored 0.001 (threshold 0.384, not flagged). Behaviour matches no known fraud pattern; 2 independent risk indicator(s). Recommended action: review.",
+        "suspected_pattern": "none",
+        "evidence": [
+          {
+            "claim": "Model score 0.001 is below the decision threshold 0.384",
+            "source_tool": "get_transaction",
+            "feature": "fraud_probability",
+            "value": 0.0009
+          },
+          {
+            "claim": "Device never used by this account",
+            "source_tool": "get_transaction",
+            "feature": "is_new_device",
+            "value": 1.0
+          },
+          {
+            "claim": "New merchant with an amount 2.2x the user's average",
+            "source_tool": "get_transaction",
+            "feature": "amount_to_avg_ratio",
+            "value": 2.2357
+          },
+          {
+            "claim": "Account history length = 10 pushes the score towards legitimate (-2.46 log-odds)",
+            "source_tool": "explain_prediction",
+            "feature": "user_total_txns",
+            "value": -2.4582
+          },
+          {
+            "claim": "Time since previous txn = 6151 pushes the score towards legitimate (-1.71 log-odds)",
+            "source_tool": "explain_prediction",
+            "feature": "seconds_since_last_txn",
+            "value": -1.7085
+          },
+          {
+            "claim": "New device for user = 1 pushes the score towards fraud (+1.59 log-odds)",
+            "source_tool": "explain_prediction",
+            "feature": "is_new_device",
+            "value": 1.5887
+          },
+          {
+            "claim": "10 earlier logged transactions, average amount 26.53, 0 flagged",
+            "source_tool": "get_user_history",
+            "feature": "history_avg_amount",
+            "value": 26.533
+          }
+        ],
+        "policy_citations": [
+          {
+            "id": "escalation_policy#decision-matrix",
+            "reason": "action rules"
+          },
+          {
+            "id": "legitimate_patterns#big-ticket-purchases",
+            "reason": "retrieved for this case"
+          },
+          {
+            "id": "playbook_account_takeover#common-false-positives",
+            "reason": "retrieved for this case"
+          },
+          {
+            "id": "legitimate_patterns#new-phone",
+            "reason": "retrieved for this case"
+          }
+        ],
+        "recommended_action": "review",
+        "confidence": 0.5,
+        "uncertainty_notes": [
+          "Rule-based report (offline, no LLM): fixed escalation-policy rules, no judgement.",
+          "Similar-case labels come from simulated data; live traffic has no labels."
+        ],
+        "label": "offline (no LLM)"
+      }
+    },
+    {
+      "case_id": "g040",
+      "category": "hard_legit",
+      "pattern": "none",
+      "detail": "new phone",
+      "expected_action": "allow",
+      "acceptable_actions": [
+        "allow",
+        "review"
+      ],
+      "action": "review",
+      "exact": false,
+      "acceptable": true,
+      "suspected_pattern": "none",
+      "fraud_probability": 0.0004,
+      "flagged": false,
+      "produced_by": "offline",
+      "fallback_reason": null,
+      "attempts": 0,
+      "rejections": 0,
+      "schema_failures": 0,
+      "rejection_errors": [],
+      "faithfulness": 1.0,
+      "invented_features": 0,
+      "n_evidence": 7,
+      "n_citations": 4,
+      "valid_citations": 4,
+      "retrieved_citations": 3,
+      "playbook_cited": false,
+      "latency_ms": 18.9,
+      "llm_turns": 0,
+      "tool_calls": 5,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "cache_creation_input_tokens": 0
+      },
+      "cost_usd": 0.0,
+      "report": {
+        "summary": "TRANSFER of 24.54 scored 0.000 (threshold 0.384, not flagged). Behaviour matches no known fraud pattern; 2 independent risk indicator(s). Recommended action: review.",
+        "suspected_pattern": "none",
+        "evidence": [
+          {
+            "claim": "Model score 0.000 is below the decision threshold 0.384",
+            "source_tool": "get_transaction",
+            "feature": "fraud_probability",
+            "value": 0.0004
+          },
+          {
+            "claim": "Device never used by this account",
+            "source_tool": "get_transaction",
+            "feature": "is_new_device",
+            "value": 1.0
+          },
+          {
+            "claim": "60% of the most similar labelled cases are fraud",
+            "source_tool": "find_similar_cases",
+            "feature": "similar_fraud_share",
+            "value": 0.6
+          },
+          {
+            "claim": "New merchant for user = 0 pushes the score towards legitimate (-3.31 log-odds)",
+            "source_tool": "explain_prediction",
+            "feature": "is_new_merchant",
+            "value": -3.3149
+          },
+          {
+            "claim": "New device for user = 1 pushes the score towards fraud (+2.83 log-odds)",
+            "source_tool": "explain_prediction",
+            "feature": "is_new_device",
+            "value": 2.832
+          },
+          {
+            "claim": "Time since previous txn = 61293 pushes the score towards legitimate (-2.33 log-odds)",
+            "source_tool": "explain_prediction",
+            "feature": "seconds_since_last_txn",
+            "value": -2.3321
+          },
+          {
+            "claim": "10 earlier logged transactions, average amount 26.78, 0 flagged",
+            "source_tool": "get_user_history",
+            "feature": "history_avg_amount",
+            "value": 26.778
+          }
+        ],
+        "policy_citations": [
+          {
+            "id": "escalation_policy#decision-matrix",
+            "reason": "action rules"
+          },
+          {
+            "id": "legitimate_patterns#big-ticket-purchases",
+            "reason": "retrieved for this case"
+          },
+          {
+            "id": "playbook_account_takeover#common-false-positives",
+            "reason": "retrieved for this case"
+          },
+          {
+            "id": "legitimate_patterns#new-phone",
+            "reason": "retrieved for this case"
+          }
+        ],
+        "recommended_action": "review",
+        "confidence": 0.5,
+        "uncertainty_notes": [
+          "Rule-based report (offline, no LLM): fixed escalation-policy rules, no judgement.",
+          "Similar cases are mostly fraud but no playbook pattern matches.",
+          "Similar-case labels come from simulated data; live traffic has no labels."
+        ],
+        "label": "offline (no LLM)"
+      }
+    },
+    {
+      "case_id": "g041",
+      "category": "hard_legit",
+      "pattern": "none",
+      "detail": "new phone",
+      "expected_action": "allow",
+      "acceptable_actions": [
+        "allow",
+        "review"
+      ],
+      "action": "review",
+      "exact": false,
+      "acceptable": true,
+      "suspected_pattern": "none",
+      "fraud_probability": 0.0011,
+      "flagged": false,
+      "produced_by": "offline",
+      "fallback_reason": null,
+      "attempts": 0,
+      "rejections": 0,
+      "schema_failures": 0,
+      "rejection_errors": [],
+      "faithfulness": 1.0,
+      "invented_features": 0,
+      "n_evidence": 7,
+      "n_citations": 4,
+      "valid_citations": 4,
+      "retrieved_citations": 3,
+      "playbook_cited": false,
+      "latency_ms": 19.4,
+      "llm_turns": 0,
+      "tool_calls": 5,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "cache_creation_input_tokens": 0
+      },
+      "cost_usd": 0.0,
+      "report": {
+        "summary": "PAYMENT of 13.02 scored 0.001 (threshold 0.384, not flagged). Behaviour matches no known fraud pattern; 2 independent risk indicator(s). Recommended action: review.",
+        "suspected_pattern": "none",
+        "evidence": [
+          {
+            "claim": "Model score 0.001 is below the decision threshold 0.384",
+            "source_tool": "get_transaction",
+            "feature": "fraud_probability",
+            "value": 0.0011
+          },
+          {
+            "claim": "Device never used by this account",
+            "source_tool": "get_transaction",
+            "feature": "is_new_device",
+            "value": 1.0
+          },
+          {
+            "claim": "60% of the most similar labelled cases are fraud",
+            "source_tool": "find_similar_cases",
+            "feature": "similar_fraud_share",
+            "value": 0.6
+          },
+          {
+            "claim": "Amount vs user's average = 0.3965 pushes the score towards legitimate (-2.74 log-odds)",
+            "source_tool": "explain_prediction",
+            "feature": "amount_to_avg_ratio",
+            "value": -2.742
+          },
+          {
+            "claim": "Time since previous txn = 15997 pushes the score towards legitimate (-2.54 log-odds)",
+            "source_tool": "explain_prediction",
+            "feature": "seconds_since_last_txn",
+            "value": -2.5392
+          },
+          {
+            "claim": "Account history length = 10 pushes the score towards legitimate (-1.71 log-odds)",
+            "source_tool": "explain_prediction",
+            "feature": "user_total_txns",
+            "value": -1.7071
+          },
+          {
+            "claim": "10 earlier logged transactions, average amount 32.83, 0 flagged",
+            "source_tool": "get_user_history",
+            "feature": "history_avg_amount",
+            "value": 32.834
+          }
+        ],
+        "policy_citations": [
+          {
+            "id": "escalation_policy#decision-matrix",
+            "reason": "action rules"
+          },
+          {
+            "id": "legitimate_patterns#big-ticket-purchases",
+            "reason": "retrieved for this case"
+          },
+          {
+            "id": "playbook_account_takeover#common-false-positives",
+            "reason": "retrieved for this case"
+          },
+          {
+            "id": "legitimate_patterns#new-phone",
+            "reason": "retrieved for this case"
+          }
+        ],
+        "recommended_action": "review",
+        "confidence": 0.5,
+        "uncertainty_notes": [
+          "Rule-based report (offline, no LLM): fixed escalation-policy rules, no judgement.",
+          "Similar cases are mostly fraud but no playbook pattern matches.",
+          "Similar-case labels come from simulated data; live traffic has no labels."
+        ],
+        "label": "offline (no LLM)"
+      }
+    },
+    {
+      "case_id": "g042",
+      "category": "hard_legit",
+      "pattern": "none",
+      "detail": "stealth look-alike",
+      "expected_action": "allow",
+      "acceptable_actions": [
+        "allow",
+        "review"
+      ],
+      "action": "review",
+      "exact": false,
+      "acceptable": true,
+      "suspected_pattern": "stealth",
+      "fraud_probability": 0.0034,
+      "flagged": false,
+      "produced_by": "offline",
+      "fallback_reason": null,
+      "attempts": 0,
+      "rejections": 0,
+      "schema_failures": 0,
+      "rejection_errors": [],
+      "faithfulness": 1.0,
+      "invented_features": 0,
+      "n_evidence": 6,
+      "n_citations": 4,
+      "valid_citations": 4,
+      "retrieved_citations": 3,
+      "playbook_cited": false,
+      "latency_ms": 20.4,
+      "llm_turns": 0,
+      "tool_calls": 5,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "cache_creation_input_tokens": 0
+      },
+      "cost_usd": 0.0,
+      "report": {
+        "summary": "PAYMENT of 71.35 scored 0.003 (threshold 0.384, not flagged). Behaviour matches stealth fraud; 1 independent risk indicator(s). Recommended action: review.",
+        "suspected_pattern": "stealth",
+        "evidence": [
+          {
+            "claim": "Model score 0.003 is below the decision threshold 0.384",
+            "source_tool": "get_transaction",
+            "feature": "fraud_probability",
+            "value": 0.0034
+          },
+          {
+            "claim": "New merchant with an amount 2.3x the user's average",
+            "source_tool": "get_transaction",
+            "feature": "amount_to_avg_ratio",
+            "value": 2.3424
+          },
+          {
+            "claim": "Time since previous txn = 4999 pushes the score towards legitimate (-2.10 log-odds)",
+            "source_tool": "explain_prediction",
+            "feature": "seconds_since_last_txn",
+            "value": -2.0962
+          },
+          {
+            "claim": "Spend in the last 24 h = 60.94 pushes the score towards legitimate (-1.49 log-odds)",
+            "source_tool": "explain_prediction",
+            "feature": "user_amount_sum_24h",
+            "value": -1.4854
+          },
+          {
+            "claim": "New merchant for user = 1 pushes the score towards fraud (+1.37 log-odds)",
+            "source_tool": "explain_prediction",
+            "feature": "is_new_merchant",
+            "value": 1.3651
+          },
+          {
+            "claim": "10 earlier logged transactions, average amount 24.53, 0 flagged",
+            "source_tool": "get_user_history",
+            "feature": "history_avg_amount",
+            "value": 24.532
+          }
+        ],
+        "policy_citations": [
+          {
+            "id": "escalation_policy#decision-matrix",
+            "reason": "action rules"
+          },
+          {
+            "id": "playbook_stealth_fraud#recommended-response",
+            "reason": "pattern playbook"
+          },
+          {
+            "id": "playbook_stealth_fraud#pattern-description",
+            "reason": "retrieved for this case"
+          },
+          {
+            "id": "playbook_stealth_fraud#key-signals",
+            "reason": "retrieved for this case"
+          }
+        ],
+        "recommended_action": "review",
+        "confidence": 0.5,
+        "uncertainty_notes": [
+          "Rule-based report (offline, no LLM): fixed escalation-policy rules, no judgement.",
+          "Similar-case labels come from simulated data; live traffic has no labels."
+        ],
+        "label": "offline (no LLM)"
+      }
+    },
+    {
+      "case_id": "g043",
+      "category": "hard_legit",
+      "pattern": "none",
+      "detail": "stealth look-alike",
+      "expected_action": "allow",
+      "acceptable_actions": [
+        "allow",
+        "review"
+      ],
+      "action": "review",
+      "exact": false,
+      "acceptable": true,
+      "suspected_pattern": "stealth",
+      "fraud_probability": 0.003,
+      "flagged": false,
+      "produced_by": "offline",
+      "fallback_reason": null,
+      "attempts": 0,
+      "rejections": 0,
+      "schema_failures": 0,
+      "rejection_errors": [],
+      "faithfulness": 1.0,
+      "invented_features": 0,
+      "n_evidence": 6,
+      "n_citations": 4,
+      "valid_citations": 4,
+      "retrieved_citations": 3,
+      "playbook_cited": false,
+      "latency_ms": 18.9,
+      "llm_turns": 0,
+      "tool_calls": 5,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "cache_creation_input_tokens": 0
+      },
+      "cost_usd": 0.0,
+      "report": {
+        "summary": "PAYMENT of 80.58 scored 0.003 (threshold 0.384, not flagged). Behaviour matches stealth fraud; 1 independent risk indicator(s). Recommended action: review.",
+        "suspected_pattern": "stealth",
+        "evidence": [
+          {
+            "claim": "Model score 0.003 is below the decision threshold 0.384",
+            "source_tool": "get_transaction",
+            "feature": "fraud_probability",
+            "value": 0.003
+          },
+          {
+            "claim": "New merchant with an amount 2.3x the user's average",
+            "source_tool": "get_transaction",
+            "feature": "amount_to_avg_ratio",
+            "value": 2.3408
+          },
+          {
+            "claim": "Time since previous txn = 136614 pushes the score towards legitimate (-3.74 log-odds)",
+            "source_tool": "explain_prediction",
+            "feature": "seconds_since_last_txn",
+            "value": -3.7399
+          },
+          {
+            "claim": "New merchant for user = 1 pushes the score towards fraud (+1.36 log-odds)",
+            "source_tool": "explain_prediction",
+            "feature": "is_new_merchant",
+            "value": 1.3629
+          },
+          {
+            "claim": "Account history length = 13 pushes the score towards legitimate (-1.06 log-odds)",
+            "source_tool": "explain_prediction",
+            "feature": "user_total_txns",
+            "value": -1.0595
+          },
+          {
+            "claim": "10 earlier logged transactions, average amount 28.56, 0 flagged",
+            "source_tool": "get_user_history",
+            "feature": "history_avg_amount",
+            "value": 28.559
+          }
+        ],
+        "policy_citations": [
+          {
+            "id": "escalation_policy#decision-matrix",
+            "reason": "action rules"
+          },
+          {
+            "id": "playbook_stealth_fraud#recommended-response",
+            "reason": "pattern playbook"
+          },
+          {
+            "id": "playbook_stealth_fraud#pattern-description",
+            "reason": "retrieved for this case"
+          },
+          {
+            "id": "playbook_stealth_fraud#key-signals",
+            "reason": "retrieved for this case"
+          }
+        ],
+        "recommended_action": "review",
+        "confidence": 0.5,
+        "uncertainty_notes": [
+          "Rule-based report (offline, no LLM): fixed escalation-policy rules, no judgement.",
+          "Similar-case labels come from simulated data; live traffic has no labels."
+        ],
+        "label": "offline (no LLM)"
+      }
+    },
+    {
+      "case_id": "g044",
+      "category": "hard_legit",
+      "pattern": "none",
+      "detail": "stealth look-alike",
+      "expected_action": "allow",
+      "acceptable_actions": [
+        "allow",
+        "review"
+      ],
+      "action": "review",
+      "exact": false,
+      "acceptable": true,
+      "suspected_pattern": "stealth",
+      "fraud_probability": 0.2487,
+      "flagged": false,
+      "produced_by": "offline",
+      "fallback_reason": null,
+      "attempts": 0,
+      "rejections": 0,
+      "schema_failures": 0,
+      "rejection_errors": [],
+      "faithfulness": 1.0,
+      "invented_features": 0,
+      "n_evidence": 6,
+      "n_citations": 4,
+      "valid_citations": 4,
+      "retrieved_citations": 3,
+      "playbook_cited": false,
+      "latency_ms": 19.5,
+      "llm_turns": 0,
+      "tool_calls": 5,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "cache_creation_input_tokens": 0
+      },
+      "cost_usd": 0.0,
+      "report": {
+        "summary": "PAYMENT of 267.95 scored 0.249 (threshold 0.384, not flagged). Behaviour matches stealth fraud; 1 independent risk indicator(s). Recommended action: review.",
+        "suspected_pattern": "stealth",
+        "evidence": [
+          {
+            "claim": "Model score 0.249 is below the decision threshold 0.384",
+            "source_tool": "get_transaction",
+            "feature": "fraud_probability",
+            "value": 0.2487
+          },
+          {
+            "claim": "New merchant with an amount 2.0x the user's average",
+            "source_tool": "get_transaction",
+            "feature": "amount_to_avg_ratio",
+            "value": 2.028
+          },
+          {
+            "claim": "Time since previous txn = 37399 pushes the score towards legitimate (-2.23 log-odds)",
+            "source_tool": "explain_prediction",
+            "feature": "seconds_since_last_txn",
+            "value": -2.231
+          },
+          {
+            "claim": "New merchant for user = 1 pushes the score towards fraud (+1.54 log-odds)",
+            "source_tool": "explain_prediction",
+            "feature": "is_new_merchant",
+            "value": 1.5414
+          },
+          {
+            "claim": "Account history length = 47 pushes the score towards legitimate (-0.77 log-odds)",
+            "source_tool": "explain_prediction",
+            "feature": "user_total_txns",
+            "value": -0.7658
+          },
+          {
+            "claim": "10 earlier logged transactions, average amount 121.14, 0 flagged",
+            "source_tool": "get_user_history",
+            "feature": "history_avg_amount",
+            "value": 121.139
+          }
+        ],
+        "policy_citations": [
+          {
+            "id": "escalation_policy#decision-matrix",
+            "reason": "action rules"
+          },
+          {
+            "id": "playbook_stealth_fraud#recommended-response",
+            "reason": "pattern playbook"
+          },
+          {
+            "id": "playbook_stealth_fraud#pattern-description",
+            "reason": "retrieved for this case"
+          },
+          {
+            "id": "playbook_stealth_fraud#key-signals",
+            "reason": "retrieved for this case"
+          }
+        ],
+        "recommended_action": "review",
+        "confidence": 0.5,
+        "uncertainty_notes": [
+          "Rule-based report (offline, no LLM): fixed escalation-policy rules, no judgement.",
+          "Similar-case labels come from simulated data; live traffic has no labels."
+        ],
+        "label": "offline (no LLM)"
+      }
+    },
+    {
+      "case_id": "g045",
+      "category": "legit",
+      "pattern": "none",
+      "detail": null,
+      "expected_action": "allow",
+      "acceptable_actions": [
+        "allow"
+      ],
+      "action": "allow",
+      "exact": true,
+      "acceptable": true,
+      "suspected_pattern": "none",
+      "fraud_probability": 0.0,
+      "flagged": false,
+      "produced_by": "offline",
+      "fallback_reason": null,
+      "attempts": 0,
+      "rejections": 0,
+      "schema_failures": 0,
+      "rejection_errors": [],
+      "faithfulness": 1.0,
+      "invented_features": 0,
+      "n_evidence": 5,
+      "n_citations": 4,
+      "valid_citations": 4,
+      "retrieved_citations": 3,
+      "playbook_cited": false,
+      "latency_ms": 18.9,
+      "llm_turns": 0,
+      "tool_calls": 5,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "cache_creation_input_tokens": 0
+      },
+      "cost_usd": 0.0,
+      "report": {
+        "summary": "CASH_OUT of 17.02 scored 0.000 (threshold 0.384, not flagged). Behaviour matches no known fraud pattern; 0 independent risk indicator(s). Recommended action: allow.",
+        "suspected_pattern": "none",
+        "evidence": [
+          {
+            "claim": "Model score 0.000 is below the decision threshold 0.384",
+            "source_tool": "get_transaction",
+            "feature": "fraud_probability",
+            "value": 0.0
+          },
+          {
+            "claim": "New merchant for user = 0 pushes the score towards legitimate (-3.02 log-odds)",
+            "source_tool": "explain_prediction",
+            "feature": "is_new_merchant",
+            "value": -3.0189
+          },
+          {
+            "claim": "Time since previous txn = 24823 pushes the score towards legitimate (-1.89 log-odds)",
+            "source_tool": "explain_prediction",
+            "feature": "seconds_since_last_txn",
+            "value": -1.886
+          },
+          {
+            "claim": "Account history length = 10 pushes the score towards legitimate (-1.25 log-odds)",
+            "source_tool": "explain_prediction",
+            "feature": "user_total_txns",
+            "value": -1.2456
+          },
+          {
+            "claim": "10 earlier logged transactions, average amount 16.00, 0 flagged",
+            "source_tool": "get_user_history",
+            "feature": "history_avg_amount",
+            "value": 16.004
+          }
+        ],
+        "policy_citations": [
+          {
+            "id": "escalation_policy#decision-matrix",
+            "reason": "action rules"
+          },
+          {
+            "id": "legitimate_patterns#big-ticket-purchases",
+            "reason": "retrieved for this case"
+          },
+          {
+            "id": "legitimate_patterns#new-phone",
+            "reason": "retrieved for this case"
+          },
+          {
+            "id": "playbook_account_takeover#common-false-positives",
+            "reason": "retrieved for this case"
+          }
+        ],
+        "recommended_action": "allow",
+        "confidence": 0.95,
+        "uncertainty_notes": [
+          "Rule-based report (offline, no LLM): fixed escalation-policy rules, no judgement.",
+          "Similar-case labels come from simulated data; live traffic has no labels."
+        ],
+        "label": "offline (no LLM)"
+      }
+    },
+    {
+      "case_id": "g046",
+      "category": "legit",
+      "pattern": "none",
+      "detail": null,
+      "expected_action": "allow",
+      "acceptable_actions": [
+        "allow"
+      ],
+      "action": "allow",
+      "exact": true,
+      "acceptable": true,
+      "suspected_pattern": "none",
+      "fraud_probability": 0.0,
+      "flagged": false,
+      "produced_by": "offline",
+      "fallback_reason": null,
+      "attempts": 0,
+      "rejections": 0,
+      "schema_failures": 0,
+      "rejection_errors": [],
+      "faithfulness": 1.0,
+      "invented_features": 0,
+      "n_evidence": 5,
+      "n_citations": 4,
+      "valid_citations": 4,
+      "retrieved_citations": 3,
+      "playbook_cited": false,
+      "latency_ms": 19.4,
+      "llm_turns": 0,
+      "tool_calls": 5,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "cache_creation_input_tokens": 0
+      },
+      "cost_usd": 0.0,
+      "report": {
+        "summary": "PAYMENT of 42.73 scored 0.000 (threshold 0.384, not flagged). Behaviour matches no known fraud pattern; 0 independent risk indicator(s). Recommended action: allow.",
+        "suspected_pattern": "none",
+        "evidence": [
+          {
+            "claim": "Model score 0.000 is below the decision threshold 0.384",
+            "source_tool": "get_transaction",
+            "feature": "fraud_probability",
+            "value": 0.0
+          },
+          {
+            "claim": "New merchant for user = 0 pushes the score towards legitimate (-3.36 log-odds)",
+            "source_tool": "explain_prediction",
+            "feature": "is_new_merchant",
+            "value": -3.3649
+          },
+          {
+            "claim": "Amount vs user's average = 0.492 pushes the score towards legitimate (-2.20 log-odds)",
+            "source_tool": "explain_prediction",
+            "feature": "amount_to_avg_ratio",
+            "value": -2.1973
+          },
+          {
+            "claim": "Time since previous txn = 5415 pushes the score towards legitimate (-1.72 log-odds)",
+            "source_tool": "explain_prediction",
+            "feature": "seconds_since_last_txn",
+            "value": -1.7158
+          },
+          {
+            "claim": "10 earlier logged transactions, average amount 118.99, 0 flagged",
+            "source_tool": "get_user_history",
+            "feature": "history_avg_amount",
+            "value": 118.986
+          }
+        ],
+        "policy_citations": [
+          {
+            "id": "escalation_policy#decision-matrix",
+            "reason": "action rules"
+          },
+          {
+            "id": "legitimate_patterns#big-ticket-purchases",
+            "reason": "retrieved for this case"
+          },
+          {
+            "id": "legitimate_patterns#new-phone",
+            "reason": "retrieved for this case"
+          },
+          {
+            "id": "playbook_account_takeover#common-false-positives",
+            "reason": "retrieved for this case"
+          }
+        ],
+        "recommended_action": "allow",
+        "confidence": 0.95,
+        "uncertainty_notes": [
+          "Rule-based report (offline, no LLM): fixed escalation-policy rules, no judgement.",
+          "Similar-case labels come from simulated data; live traffic has no labels."
+        ],
+        "label": "offline (no LLM)"
+      }
+    },
+    {
+      "case_id": "g047",
+      "category": "legit",
+      "pattern": "none",
+      "detail": null,
+      "expected_action": "allow",
+      "acceptable_actions": [
+        "allow"
+      ],
+      "action": "allow",
+      "exact": true,
+      "acceptable": true,
+      "suspected_pattern": "none",
+      "fraud_probability": 0.0,
+      "flagged": false,
+      "produced_by": "offline",
+      "fallback_reason": null,
+      "attempts": 0,
+      "rejections": 0,
+      "schema_failures": 0,
+      "rejection_errors": [],
+      "faithfulness": 1.0,
+      "invented_features": 0,
+      "n_evidence": 5,
+      "n_citations": 4,
+      "valid_citations": 4,
+      "retrieved_citations": 3,
+      "playbook_cited": false,
+      "latency_ms": 19.5,
+      "llm_turns": 0,
+      "tool_calls": 5,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "cache_creation_input_tokens": 0
+      },
+      "cost_usd": 0.0,
+      "report": {
+        "summary": "PAYMENT of 2.66 scored 0.000 (threshold 0.384, not flagged). Behaviour matches no known fraud pattern; 0 independent risk indicator(s). Recommended action: allow.",
+        "suspected_pattern": "none",
+        "evidence": [
+          {
+            "claim": "Model score 0.000 is below the decision threshold 0.384",
+            "source_tool": "get_transaction",
+            "feature": "fraud_probability",
+            "value": 0.0
+          },
+          {
+            "claim": "New merchant for user = 0 pushes the score towards legitimate (-3.69 log-odds)",
+            "source_tool": "explain_prediction",
+            "feature": "is_new_merchant",
+            "value": -3.6913
+          },
+          {
+            "claim": "Time since previous txn = 8184 pushes the score towards legitimate (-2.19 log-odds)",
+            "source_tool": "explain_prediction",
+            "feature": "seconds_since_last_txn",
+            "value": -2.1928
+          },
+          {
+            "claim": "User's average amount = 8.125 pushes the score towards legitimate (-1.51 log-odds)",
+            "source_tool": "explain_prediction",
+            "feature": "user_avg_amount",
+            "value": -1.5144
+          },
+          {
+            "claim": "10 earlier logged transactions, average amount 8.12, 0 flagged",
+            "source_tool": "get_user_history",
+            "feature": "history_avg_amount",
+            "value": 8.125
+          }
+        ],
+        "policy_citations": [
+          {
+            "id": "escalation_policy#decision-matrix",
+            "reason": "action rules"
+          },
+          {
+            "id": "legitimate_patterns#big-ticket-purchases",
+            "reason": "retrieved for this case"
+          },
+          {
+            "id": "legitimate_patterns#new-phone",
+            "reason": "retrieved for this case"
+          },
+          {
+            "id": "playbook_account_takeover#common-false-positives",
+            "reason": "retrieved for this case"
+          }
+        ],
+        "recommended_action": "allow",
+        "confidence": 0.95,
+        "uncertainty_notes": [
+          "Rule-based report (offline, no LLM): fixed escalation-policy rules, no judgement.",
+          "Similar-case labels come from simulated data; live traffic has no labels."
+        ],
+        "label": "offline (no LLM)"
+      }
+    },
+    {
+      "case_id": "g048",
+      "category": "legit",
+      "pattern": "none",
+      "detail": null,
+      "expected_action": "allow",
+      "acceptable_actions": [
+        "allow"
+      ],
+      "action": "allow",
+      "exact": true,
+      "acceptable": true,
+      "suspected_pattern": "none",
+      "fraud_probability": 0.0,
+      "flagged": false,
+      "produced_by": "offline",
+      "fallback_reason": null,
+      "attempts": 0,
+      "rejections": 0,
+      "schema_failures": 0,
+      "rejection_errors": [],
+      "faithfulness": 1.0,
+      "invented_features": 0,
+      "n_evidence": 5,
+      "n_citations": 4,
+      "valid_citations": 4,
+      "retrieved_citations": 3,
+      "playbook_cited": false,
+      "latency_ms": 19.7,
+      "llm_turns": 0,
+      "tool_calls": 5,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "cache_creation_input_tokens": 0
+      },
+      "cost_usd": 0.0,
+      "report": {
+        "summary": "CASH_OUT of 87.31 scored 0.000 (threshold 0.384, not flagged). Behaviour matches no known fraud pattern; 0 independent risk indicator(s). Recommended action: allow.",
+        "suspected_pattern": "none",
+        "evidence": [
+          {
+            "claim": "Model score 0.000 is below the decision threshold 0.384",
+            "source_tool": "get_transaction",
+            "feature": "fraud_probability",
+            "value": 0.0
+          },
+          {
+            "claim": "New merchant for user = 0 pushes the score towards legitimate (-2.90 log-odds)",
+            "source_tool": "explain_prediction",
+            "feature": "is_new_merchant",
+            "value": -2.8973
+          },
+          {
+            "claim": "Time since previous txn = 4682 pushes the score towards legitimate (-1.97 log-odds)",
+            "source_tool": "explain_prediction",
+            "feature": "seconds_since_last_txn",
+            "value": -1.9743
+          },
+          {
+            "claim": "Amount vs user's average = 0.5302 pushes the score towards legitimate (-1.88 log-odds)",
+            "source_tool": "explain_prediction",
+            "feature": "amount_to_avg_ratio",
+            "value": -1.8824
+          },
+          {
+            "claim": "10 earlier logged transactions, average amount 175.91, 0 flagged",
+            "source_tool": "get_user_history",
+            "feature": "history_avg_amount",
+            "value": 175.907
+          }
+        ],
+        "policy_citations": [
+          {
+            "id": "escalation_policy#decision-matrix",
+            "reason": "action rules"
+          },
+          {
+            "id": "legitimate_patterns#big-ticket-purchases",
+            "reason": "retrieved for this case"
+          },
+          {
+            "id": "legitimate_patterns#new-phone",
+            "reason": "retrieved for this case"
+          },
+          {
+            "id": "playbook_account_takeover#common-false-positives",
+            "reason": "retrieved for this case"
+          }
+        ],
+        "recommended_action": "allow",
+        "confidence": 0.95,
+        "uncertainty_notes": [
+          "Rule-based report (offline, no LLM): fixed escalation-policy rules, no judgement.",
+          "Similar-case labels come from simulated data; live traffic has no labels."
+        ],
+        "label": "offline (no LLM)"
+      }
+    },
+    {
+      "case_id": "g049",
+      "category": "legit",
+      "pattern": "none",
+      "detail": null,
+      "expected_action": "allow",
+      "acceptable_actions": [
+        "allow"
+      ],
+      "action": "allow",
+      "exact": true,
+      "acceptable": true,
+      "suspected_pattern": "none",
+      "fraud_probability": 0.0,
+      "flagged": false,
+      "produced_by": "offline",
+      "fallback_reason": null,
+      "attempts": 0,
+      "rejections": 0,
+      "schema_failures": 0,
+      "rejection_errors": [],
+      "faithfulness": 1.0,
+      "invented_features": 0,
+      "n_evidence": 5,
+      "n_citations": 4,
+      "valid_citations": 4,
+      "retrieved_citations": 3,
+      "playbook_cited": false,
+      "latency_ms": 18.7,
+      "llm_turns": 0,
+      "tool_calls": 5,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "cache_creation_input_tokens": 0
+      },
+      "cost_usd": 0.0,
+      "report": {
+        "summary": "PAYMENT of 48.43 scored 0.000 (threshold 0.384, not flagged). Behaviour matches no known fraud pattern; 0 independent risk indicator(s). Recommended action: allow.",
+        "suspected_pattern": "none",
+        "evidence": [
+          {
+            "claim": "Model score 0.000 is below the decision threshold 0.384",
+            "source_tool": "get_transaction",
+            "feature": "fraud_probability",
+            "value": 0.0
+          },
+          {
+            "claim": "New merchant for user = 0 pushes the score towards legitimate (-2.87 log-odds)",
+            "source_tool": "explain_prediction",
+            "feature": "is_new_merchant",
+            "value": -2.8713
+          },
+          {
+            "claim": "Time since previous txn = 40045 pushes the score towards legitimate (-2.27 log-odds)",
+            "source_tool": "explain_prediction",
+            "feature": "seconds_since_last_txn",
+            "value": -2.2738
+          },
+          {
+            "claim": "Amount vs user's average = 0.7297 pushes the score towards legitimate (-2.12 log-odds)",
+            "source_tool": "explain_prediction",
+            "feature": "amount_to_avg_ratio",
+            "value": -2.1194
+          },
+          {
+            "claim": "10 earlier logged transactions, average amount 62.03, 0 flagged",
+            "source_tool": "get_user_history",
+            "feature": "history_avg_amount",
+            "value": 62.035
+          }
+        ],
+        "policy_citations": [
+          {
+            "id": "escalation_policy#decision-matrix",
+            "reason": "action rules"
+          },
+          {
+            "id": "legitimate_patterns#big-ticket-purchases",
+            "reason": "retrieved for this case"
+          },
+          {
+            "id": "legitimate_patterns#new-phone",
+            "reason": "retrieved for this case"
+          },
+          {
+            "id": "playbook_account_takeover#common-false-positives",
+            "reason": "retrieved for this case"
+          }
+        ],
+        "recommended_action": "allow",
+        "confidence": 0.95,
+        "uncertainty_notes": [
+          "Rule-based report (offline, no LLM): fixed escalation-policy rules, no judgement.",
+          "Similar-case labels come from simulated data; live traffic has no labels."
+        ],
+        "label": "offline (no LLM)"
+      }
+    },
+    {
+      "case_id": "g050",
+      "category": "legit",
+      "pattern": "none",
+      "detail": null,
+      "expected_action": "allow",
+      "acceptable_actions": [
+        "allow"
+      ],
+      "action": "allow",
+      "exact": true,
+      "acceptable": true,
+      "suspected_pattern": "none",
+      "fraud_probability": 0.0,
+      "flagged": false,
+      "produced_by": "offline",
+      "fallback_reason": null,
+      "attempts": 0,
+      "rejections": 0,
+      "schema_failures": 0,
+      "rejection_errors": [],
+      "faithfulness": 1.0,
+      "invented_features": 0,
+      "n_evidence": 5,
+      "n_citations": 4,
+      "valid_citations": 4,
+      "retrieved_citations": 3,
+      "playbook_cited": false,
+      "latency_ms": 19.3,
+      "llm_turns": 0,
+      "tool_calls": 5,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "cache_creation_input_tokens": 0
+      },
+      "cost_usd": 0.0,
+      "report": {
+        "summary": "PAYMENT of 50.24 scored 0.000 (threshold 0.384, not flagged). Behaviour matches no known fraud pattern; 0 independent risk indicator(s). Recommended action: allow.",
+        "suspected_pattern": "none",
+        "evidence": [
+          {
+            "claim": "Model score 0.000 is below the decision threshold 0.384",
+            "source_tool": "get_transaction",
+            "feature": "fraud_probability",
+            "value": 0.0
+          },
+          {
+            "claim": "New merchant for user = 0 pushes the score towards legitimate (-2.91 log-odds)",
+            "source_tool": "explain_prediction",
+            "feature": "is_new_merchant",
+            "value": -2.9136
+          },
+          {
+            "claim": "Amount vs user's average = 0.7573 pushes the score towards legitimate (-2.17 log-odds)",
+            "source_tool": "explain_prediction",
+            "feature": "amount_to_avg_ratio",
+            "value": -2.1659
+          },
+          {
+            "claim": "User's average amount = 66.3375 pushes the score towards legitimate (-1.51 log-odds)",
+            "source_tool": "explain_prediction",
+            "feature": "user_avg_amount",
+            "value": -1.5053
+          },
+          {
+            "claim": "10 earlier logged transactions, average amount 41.05, 0 flagged",
+            "source_tool": "get_user_history",
+            "feature": "history_avg_amount",
+            "value": 41.046
+          }
+        ],
+        "policy_citations": [
+          {
+            "id": "escalation_policy#decision-matrix",
+            "reason": "action rules"
+          },
+          {
+            "id": "legitimate_patterns#big-ticket-purchases",
+            "reason": "retrieved for this case"
+          },
+          {
+            "id": "legitimate_patterns#new-phone",
+            "reason": "retrieved for this case"
+          },
+          {
+            "id": "playbook_account_takeover#common-false-positives",
+            "reason": "retrieved for this case"
+          }
+        ],
+        "recommended_action": "allow",
+        "confidence": 0.95,
+        "uncertainty_notes": [
+          "Rule-based report (offline, no LLM): fixed escalation-policy rules, no judgement.",
+          "Similar-case labels come from simulated data; live traffic has no labels."
+        ],
+        "label": "offline (no LLM)"
+      }
+    }
+  ]
+}
