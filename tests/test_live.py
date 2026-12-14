@@ -110,6 +110,31 @@ def test_page_is_served_self_contained(client: TestClient):
     assert PAGE_PATH.stat().st_size < 1_000_000
 
 
+def test_probe_tcp_works_on_event_loops_without_happy_eyeballs(monkeypatch: pytest.MonkeyPatch):
+    """uvloop (the Docker image's loop) rejects happy_eyeballs_delay; the probe must not 500."""
+    import asyncio
+
+    from fraudshield.serving import live as live_mod
+
+    real_open = asyncio.open_connection
+
+    async def uvloop_like(host, port, **kwargs):  # type: ignore[no-untyped-def]
+        if "happy_eyeballs_delay" in kwargs:
+            raise TypeError("create_connection() got an unexpected keyword argument")
+        return await real_open(host, port, **kwargs)
+
+    monkeypatch.setattr(live_mod.asyncio, "open_connection", uvloop_like)
+    server = socket.socket()
+    server.bind(("127.0.0.1", 0))
+    server.listen()
+    try:
+        port = server.getsockname()[1]
+        result = asyncio.run(live_mod.probe_tcp(f"127.0.0.1:{port}"))
+        assert result.ok, result.detail
+    finally:
+        server.close()
+
+
 def test_page_case_drawer_uses_the_copilot_contract(client: TestClient):
     """The case drawer's copilot section calls the /copilot routes the router actually serves."""
     html = client.get("/live/").text

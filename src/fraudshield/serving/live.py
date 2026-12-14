@@ -971,10 +971,17 @@ class ProbeResult:
 async def probe_tcp(addr: str, timeout: float = PROBE_TIMEOUT_S) -> ProbeResult:
     host, _, port = addr.rpartition(":")
     t0 = time.perf_counter()
+
+    async def _connect() -> asyncio.StreamWriter:
+        try:
+            # happy eyeballs: don't stall on an unreachable ::1 before trying 127.0.0.1
+            _, w = await asyncio.open_connection(host, int(port), happy_eyeballs_delay=0.1)
+        except TypeError:  # uvloop (uvicorn[standard], the Docker image) lacks the kwarg
+            _, w = await asyncio.open_connection(host, int(port))
+        return w
+
     try:
-        _, writer = await asyncio.wait_for(
-            asyncio.open_connection(host, int(port), happy_eyeballs_delay=0.1), timeout
-        )
+        writer = await asyncio.wait_for(_connect(), timeout)
     except (OSError, ValueError) as exc:  # TimeoutError is an OSError
         return ProbeResult(False, f"TCP {addr} unreachable ({type(exc).__name__})")
     writer.close()
