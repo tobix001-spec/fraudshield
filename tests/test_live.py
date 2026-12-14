@@ -110,6 +110,21 @@ def test_page_is_served_self_contained(client: TestClient):
     assert PAGE_PATH.stat().st_size < 1_000_000
 
 
+def test_page_case_drawer_uses_the_copilot_contract(client: TestClient):
+    """The case drawer's copilot section calls the /copilot routes the router actually serves."""
+    html = client.get("/live/").text
+    for route in ("/status", "/investigate/", "/feedback/"):
+        assert route in html
+    assert 'API + "/copilot"' in html and "job.report_url" in html
+    paths = set(client.get("/openapi.json").json()["paths"])
+    assert {
+        "/copilot/status",
+        "/copilot/investigate/{transaction_id}",
+        "/copilot/report/{job_id}",
+        "/copilot/feedback/{job_id}",
+    } <= paths
+
+
 # --------------------------------------------------------------------------- status
 def test_status_shape_and_honest_unreachable(client: TestClient):
     body = client.get("/live/status").json()

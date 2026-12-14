@@ -332,6 +332,62 @@ svg.wf { width: 100%; display: block; overflow: visible; }
 .wf .conn { stroke: #5c6575; stroke-dasharray: 2 2; }
 .d-note { color: var(--text-3); font-size: 12px; margin-top: 8px; }
 
+/* ---------------------------------------------------------------- copilot (case drawer) */
+.cp { margin-top: 22px; padding: 14px 16px 16px; border-radius: 12px; background: var(--s1); border: 1px solid var(--line); }
+.cp > h4 { margin: 0 0 4px; display: flex; align-items: center; gap: 8px; }
+.cp > h4 .pill { font-weight: 500; }
+.cp-intro { font-size: 12.5px; color: var(--text-3) !important; }
+.cp-prov { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin: 10px 0 12px; border: 0; padding: 0; }
+.cp-prov legend { font-size: 12px; color: var(--text-3); margin-bottom: 6px; padding: 0; }
+.cp-prov label { position: relative; display: block; padding: 8px 10px 8px 30px; border-radius: var(--r-ctl); border: 1px solid var(--line-2); background: var(--s2); cursor: pointer; font-size: 13px; line-height: 1.3; }
+.cp-prov label:hover { background: var(--s3); }
+.cp-prov input { position: absolute; left: 10px; top: 11px; margin: 0; accent-color: var(--accent); }
+.cp-prov input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.cp-prov label:has(input:checked) { border-color: var(--accent); background: var(--accent-soft); }
+.cp-prov label.off { opacity: .55; cursor: not-allowed; }
+.cp-prov b { display: block; font-weight: 600; }
+.cp-prov small { display: flex; align-items: center; gap: 5px; color: var(--text-3); font-size: 11.5px; margin-top: 2px; }
+.cp-prov small i { width: 7px; height: 7px; border-radius: 50%; background: var(--text-3); flex: none; }
+.cp-prov small i.ok { background: var(--good); } .cp-prov small i.warn { background: var(--warn); } .cp-prov small i.bad { background: var(--down); }
+.cp-go { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.cp-go .d-note { margin: 0; }
+.cp-out { margin-top: 14px; }
+.cp-out:empty { display: none; }
+.cp-wait { display: grid; gap: 8px; }
+.cp-wait p { margin: 0; display: flex; align-items: center; gap: 8px; }
+.cp-spin { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--line-2); border-top-color: var(--accent); animation: spin .9s linear infinite; flex: none; }
+@keyframes spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .cp-spin { animation: none; border-top-color: var(--line-2); } }
+.cp-msg { padding: 10px 12px; border-radius: 10px; font-size: 13px; margin: 0 0 12px; }
+.cp-msg.err { background: var(--fraud-bg); color: #ffc9c9; }
+.cp-msg.fb { background: var(--falarm-bg); color: #f5e6a6; }
+.cp-msg b { color: var(--text); }
+.cp-verdict { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
+.act { display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 12px; border-radius: 8px; font: 700 13px/1 var(--body); letter-spacing: .04em; text-transform: uppercase; }
+.act.block { background: var(--fraud-bg); color: #ffb3b3; border: 1px solid #ff636366; }
+.act.review { background: var(--missed-bg); color: #ffcf99; border: 1px solid #ffa94d66; }
+.act.allow { background: var(--caught-bg); color: var(--caught); border: 1px solid #45d48366; }
+.conf { display: inline-flex; align-items: center; gap: 8px; font-size: 12.5px; color: var(--text-2); }
+.conf .bar { width: 84px; height: 6px; border-radius: 3px; background: var(--s3); overflow: hidden; }
+.conf .bar i { display: block; height: 100%; background: var(--accent); }
+.cp-sum { color: var(--text) !important; font-size: 14px; }
+.cp h5 { margin: 14px 0 6px; font: 600 12.5px var(--body); color: var(--text-2); text-transform: uppercase; letter-spacing: .05em; }
+.ev { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.ev li { background: var(--s2); border-radius: 8px; padding: 8px 10px; font-size: 13px; }
+.ev .src { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 5px; }
+.ev .src span { font: 11.5px/1.6 var(--num); padding: 0 7px; border-radius: 5px; background: var(--s3); color: var(--text-2); }
+.ev .src span.tool { background: var(--accent-soft); color: #d3d8ff; }
+.cites, .unc { margin: 0; padding-left: 18px; font-size: 13px; color: var(--text-2); }
+.cites li, .unc li { margin: 3px 0; }
+.cites code { color: var(--text); }
+.guard { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; }
+.cp-foot { margin-top: 14px; padding-top: 10px; border-top: 1px solid var(--line); display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12px; color: var(--text-3); }
+.cp-foot b { color: var(--text-2); font: 500 12px var(--num); }
+.cp-fb { margin-top: 12px; display: grid; gap: 8px; }
+.cp-fb .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.cp-fb select, .cp-fb input { height: 32px; border-radius: var(--r-ctl); border: 1px solid var(--line-2); background: var(--s2); color: var(--text); padding: 0 8px; font: inherit; font-size: 13px; }
+.cp-fb input { flex: 1; min-width: 160px; }
+
 /* ---------------------------------------------------------------- toasts + tour */
 .toasts { position: fixed; right: 20px; bottom: 20px; z-index: 70; display: grid; gap: 10px; width: min(420px, calc(100vw - 40px)); }
 body.drawer-open .toasts { right: calc(min(560px, 100vw) + 20px); }
@@ -1026,7 +1082,7 @@ function renderEmpty() {
   if (alertsEl.querySelector(".empty")) return;
   alertsEl.innerHTML = `<div class="empty"><div>
     <h3>Watch the model catch fraud, live</h3>
-    <p>Starts synthetic card traffic scored by the real XGBoost model, then launches an account takeover, a card-testing run and a stealth attack. You'll see what it catches, what it misses, and why.</p>
+    <p>Starts synthetic card traffic scored by the real champion model, then launches an account takeover, a card-testing run and a stealth attack. You'll see what it catches, what it misses, and why.</p>
     <button class="btn primary big" id="empty-run">${icon("i-play")}Run live demo</button>
     <div class="alt">or <button id="empty-traffic">start traffic only</button></div></div></div>`;
   $("#empty-run").addEventListener("click", startDemo);
@@ -1168,7 +1224,7 @@ function renderDrift() {
   const scale = Math.max(0.5, d.prediction_psi * 1.1, ...d.top_features.map(f => f.psi * 1.1));
   const row = (lbl, v, thr, cls) => `<div class="psi-row ${cls || ""}" data-tip="${esc(lbl)}: PSI ${v.toFixed(3)} (line = ${thr})"><span class="lbl">${esc(lbl)}</span><span class="track"><i class="${v > thr ? "over" : ""}" style="width:${Math.min(100, v / scale * 100).toFixed(1)}%"></i><b style="left:${(thr / scale * 100).toFixed(1)}%"></b></span><span class="v">${v.toFixed(3)}</span></div>`;
   box.innerHTML = row("Model score", d.prediction_psi, d.prediction_psi_threshold, "score") + d.top_features.slice(0, 4).map(f => row(f.label, f.psi, 0.2)).join("");
-  foot.innerHTML = `<p class="note">${d.n_drifted} of 22 features drifted (PSI > 0.2; retrain above ${fmt.pct(d.drift_share_threshold, 0)} of features or score PSI > ${d.prediction_psi_threshold}).${bad ? ` <button class="linkbtn" id="retrain-link">Check the retrain flow</button>` : ""}</p>`;
+  foot.innerHTML = `<p class="note">${d.n_drifted} of ${state.model ? state.model.feature_names.length : "the"} features drifted (PSI > 0.2; retrain above ${fmt.pct(d.drift_share_threshold, 0)} of features or score PSI > ${d.prediction_psi_threshold}).${bad ? ` <button class="linkbtn" id="retrain-link">Check the retrain flow</button>` : ""}</p>`;
   if (bad) $("#retrain-link").addEventListener("click", () => openNode("retrain"));
 }
 
@@ -1177,13 +1233,13 @@ const NODE_INFO = {
   producer: ["Replays a synthetic population of users into Kafka at a fixed rate (docker compose --profile demo). Fraud labels are written to a side file and never sent with the events.", "confluent-kafka producer, keyed by user_id, timestamps rebased to now"],
   kafka: ["Apache Kafka in KRaft mode. Topic transactions has 6 partitions; keying by user keeps each account's events in order, which the behavioural features rely on.", "apache/kafka 3.9, topics: transactions, fraud-alerts"],
   consumer: ["Reads transactions, calls POST /predict with retries and backoff, and publishes flagged results to fraud-alerts. Offsets are committed only after alerts are flushed (at-least-once).", "Python consumer group fraudshield-scorer"],
-  features: ["Computes 22 behavioural features (velocity, amount versus the user's average, new device, new merchant, abroad…) with the same FeatureComputer used to build the training set, so training and serving cannot drift apart. Per-user state lives in Redis, or in memory when no Redis is configured.", "FeatureComputer + RedisStateStore / InMemoryStateStore"],
-  model: ["The champion model, loaded once at startup and swappable without downtime through POST /admin/reload-model.", "XGBoost, sklearn API; trained with a time-based split"],
+  features: ["Computes 27 behavioural features (velocity, amount versus the user's average and usual range, new device, new merchant, merchant popularity, abroad…) with the same FeatureComputer used to build the training set, so training and serving cannot drift apart. Per-user state lives in Redis, or in memory when no Redis is configured.", "FeatureComputer + RedisStateStore / InMemoryStateStore"],
+  model: ["The champion model, loaded once at startup and swappable without downtime through POST /admin/reload-model.", "Gradient-boosted trees (LightGBM champion, sklearn API); trained with a time-based split, tuned with Optuna"],
   decision: ["Flags a transaction when P(fraud) is at or above the threshold. The threshold was chosen to maximise net dollars saved on validation data (fraud caught minus $5 review cost per alert), not set to 0.5.", "Cost-based threshold from training"],
   alerts: ["Kafka topic fraud-alerts, fed by the consumer with every flagged stream transaction. Simulated traffic is scored inside the API and never reaches Kafka, so it does not appear here.", "Inferred from stream records in the prediction log"],
   simulator: ["Generates synthetic users with the project's own generator and scores them through the same code path as POST /predict (features, model, metrics, prediction log). Attacks are injected at an elevated rate so detection is visible within minutes. Each user's first 3 days of normal activity are pre-loaded into the feature store as history (not scored or counted). Hidden labels stay in memory for the scoreboard. The attack buttons use the same generator to create one victim with the chosen pattern and replay the attack a few seconds apart.", "POST /live/simulate (start, stop, inject)"],
   mlflow: ["Experiment tracking and the model registry. Training registers each candidate; the champion alias is moved only when a challenger beats it on the same test window.", "MLflow 3, registry alias champion"],
-  retrain: ["Prefect flow retrain_on_drift: check drift, retrain, promote through champion and challenger, then hot-reload the API. The light shows whether a Prefect API is reachable; this demo stack does not run one by default.", "Prefect 3"],
+  retrain: ["Prefect flow retrain_on_drift: check drift, retrain, promote through champion and challenger, then hot-reload the API. docker compose runs prefect-server (UI on :4200) and the retrain-worker, which serves the hourly deployment; the light shows whether the Prefect API is reachable.", "Prefect 3"],
   drift: ["Population Stability Index on every feature and on the model's scores, comparing the latest logged predictions with the first ones. Retraining is recommended when the share of drifted features (PSI > 0.2) exceeds the configured limit or the score PSI exceeds 0.25.", "fraudshield.monitoring.drift"],
   prometheus: ["Scrapes the API's /metrics: prediction counts by outcome, latency histogram, score histogram and the live model version. Alert rules cover API down, p99 latency, fraud-rate spikes and no traffic.", "Prometheus 3"],
   grafana: ["Provisioned FraudShield dashboard on top of Prometheus: latency p50/p99, throughput, fraud rate and score distribution.", "Grafana 12"],
@@ -1240,7 +1296,7 @@ async function openCase(rec, opener) {
   const v = verdictOf(rec);
   openDrawer(v.txt, `${rec.id}, scored ${new Date(rec.scored_at).toLocaleTimeString("en-GB")}`, `<p><span class="sk" style="width:80%"></span></p><p><span class="sk" style="width:60%"></span></p>`, opener);
   let d;
-  try { d = await getJSON(BASE + "/explain/" + encodeURIComponent(rec.id) + "?top_k=22"); }
+  try { d = await getJSON(BASE + "/explain/" + encodeURIComponent(rec.id) + "?top_k=" + (state.model ? state.model.feature_names.length : 22)); }
   catch (e) { if (state.openCase === rec.id) $("#d-body").innerHTML = `<p>No explanation available: this transaction is no longer in the server's recent window (last 5,000 predictions).</p>`; return; }
   if (state.openCase !== rec.id) return;
   const feats = Object.fromEntries(d.contributions.map(c => [c.feature, c.value]));
@@ -1255,8 +1311,10 @@ async function openCase(rec, opener) {
     <div class="kv" style="margin-top:12px"><span>Account</span><span>${esc(rec.user)}</span>${atk ? `<span>Attack</span><span>Injected ${esc(PATTERN[atk.pattern])} attack ${esc(atk.id)}, txn ${atk.index + 1} of ${atk.n}</span>` : ""}<span>Model</span><span>v${esc(d.explained_with_model_version)}${d.logged_model_version !== d.explained_with_model_version ? ` (scored by v${esc(d.logged_model_version)})` : ""}</span></div>`;
   if (d.contributions.length) html += `<h4>Why the model scored it this way</h4>${waterfall(d)}<p class="d-note">${esc(d.method)}. Bars are contributions in log-odds; red pushes toward fraud, grey toward legit. Baseline + all contributions = the model's score; the dashed line is the decision threshold.</p>`;
   else html += `<p style="margin-top:14px">${esc(d.detail || "No contributions available for this model type.")}</p>`;
-  html += `<h4>Account activity when it was scored</h4>${activity(feats)}<p class="d-note">From the 22 features logged with this prediction (the per-user state in the feature store at scoring time).</p>`;
+  html += `<h4>Account activity when it was scored</h4>${activity(feats)}<p class="d-note">From the ${d.contributions.length || "logged"} features logged with this prediction (the per-user state in the feature store at scoring time).</p>`;
+  html += copilotSection();
   $("#d-body").innerHTML = html;
+  initCopilot(rec.id);
 }
 function waterfall(d) {
   const contribs = d.contributions.slice().sort((a, b) => Math.abs(b.contribution) - Math.abs(a.contribution));
@@ -1305,6 +1363,151 @@ function activity(f) {
   const flag = (lbl, k) => `<span class="${f[k] ? "on" : ""}">${lbl}: ${f[k] ? "yes" : "no"}</span>`;
   return `<div class="acts">${cell("Txns, last hour", "user_txn_count_1h")}${cell("Txns, last 24 h", "user_txn_count_24h")}${cell("Spend, last hour", "user_amount_sum_1h")}${cell("Spend, last 24 h", "user_amount_sum_24h")}${cell("Average amount", "user_avg_amount")}${cell("Since previous txn", "seconds_since_last_txn")}${cell("Account history", "user_total_txns")}${cell("Devices on account", "user_n_devices")}</div>
     <div class="flags">${flag("New device", "is_new_device")}${flag("New merchant", "is_new_merchant")}${flag("Abroad", "is_foreign")}${flag("New country", "is_new_country")}${flag("Night (00-06 UTC)", "is_night")}</div>`;
+}
+
+/* =================================================================== AI copilot (case drawer)
+   GET /copilot/status -> providers; POST /copilot/investigate/{txn}?provider= -> job;
+   poll GET /copilot/report/{job} -> CaseReport; POST /copilot/feedback/{job}. The LLM never
+   runs in the scoring path: an investigation starts only when the analyst clicks the button. */
+const CP = API + "/copilot";
+const cp = { txn: null, token: 0, provider: null, status: null, job: null, done: null };
+const PROV_ORDER = ["local", "offline", "claude"];
+const PROV_NAME = { local: "Local LLM", offline: "Offline rules", claude: "Claude" };
+const TOOL_LABEL = { get_transaction: "transaction", get_user_history: "user history", explain_prediction: "TreeSHAP", find_similar_cases: "similar cases", search_policies: "policies" };
+function copilotSection() {
+  return `<section class="cp" id="cp" aria-labelledby="cp-h">
+    <h4 id="cp-h">Investigate with AI copilot <span class="pill" id="cp-kb"></span></h4>
+    <p class="cp-intro">Pulls the transaction, account history, SHAP explanation, similar labelled cases and fraud-ops policies, then writes a grounded case report. Every evidence item is checked against the tool output before you see it.</p>
+    <fieldset class="cp-prov" id="cp-prov"><legend>Provider</legend><span class="sk"></span><span class="sk"></span><span class="sk"></span></fieldset>
+    <div class="cp-go"><button class="btn primary" id="cp-run" disabled>${icon("i-bolt")}Investigate</button><p class="d-note" id="cp-hint">Checking which providers are available…</p></div>
+    <div class="cp-out" id="cp-out" aria-live="polite"></div>
+  </section>`;
+}
+async function initCopilot(txn) {
+  const token = ++cp.token; cp.txn = txn; cp.job = null;
+  const live = () => token === cp.token && state.openCase === txn && $("#cp");
+  let st;
+  try { st = await getJSON(CP + "/status"); }
+  catch (e) {
+    if (!live()) return;
+    $("#cp-prov").innerHTML = "";
+    $("#cp-hint").textContent = "";
+    $("#cp-out").innerHTML = `<p class="cp-msg err"><b>Copilot unavailable.</b> ${esc(e.message || e)}</p>`;
+    return;
+  }
+  if (!live()) return;
+  cp.status = st;
+  if (!st.enabled) {
+    $("#cp-prov").innerHTML = ""; $("#cp-hint").textContent = "";
+    $("#cp-out").innerHTML = `<p class="cp-msg err"><b>Copilot disabled.</b> ${esc(st.error || "unknown reason")}</p>`;
+    return;
+  }
+  $("#cp-kb").textContent = `${st.knowledge.documents} policy docs`;
+  const p = st.providers;
+  const usable = id => id !== "claude" || p.claude.available;
+  if (!cp.provider || !usable(cp.provider)) cp.provider = usable(st.default_provider) ? st.default_provider : "local";
+  $("#cp-prov").innerHTML = `<legend>Provider</legend>` + PROV_ORDER.map(id => {
+    const x = p[id] || { available: false };
+    let dot, line;
+    if (id === "offline") { dot = "ok"; line = "deterministic, instant, $0"; }
+    else if (id === "local") { dot = x.available ? "ok" : "warn"; line = x.available ? `${x.model}, on this host, $0` : "Ollama down: offline fallback"; }
+    else {
+      dot = x.available ? "ok" : "bad";
+      const spent = x.spent_today_usd == null ? null : x.spent_today_usd;
+      line = x.available ? `${(x.model || "").replace(/^claude-/, "")}, $${(spent || 0).toFixed(3)} of $${x.budget_usd_per_day.toFixed(2)} today` : "opt-in, not enabled";
+    }
+    const off = !usable(id);
+    return `<label class="${off ? "off" : ""}" title="${esc(x.detail || x.label || "")}"><input type="radio" name="cp-p" value="${id}" ${id === cp.provider ? "checked" : ""} ${off ? "disabled" : ""}><b>${PROV_NAME[id]}</b><small><i class="${dot}"></i>${esc(line)}</small></label>`;
+  }).join("");
+  $$("#cp-prov input").forEach(r => r.addEventListener("change", () => { cp.provider = r.value; hint(); }));
+  const hint = () => {
+    const h = { local: "A local model on this machine: typically 10-60 s, nothing leaves the host.", offline: "Rule-based report from the same tools, no LLM: under a second.", claude: "Sends the case to the Anthropic API (a few cents, counted against the daily budget)." }[cp.provider];
+    $("#cp-hint").textContent = h;
+  };
+  hint();
+  const run = $("#cp-run");
+  run.disabled = false;
+  // A second click with the same provider starts a fresh job (force) instead of the cached one.
+  run.addEventListener("click", () => investigate(txn, token, cp.done === `${txn}|${cp.provider}`));
+}
+async function investigate(txn, token, force) {
+  const live = () => token === cp.token && state.openCase === txn && $("#cp");
+  const run = $("#cp-run"), out = $("#cp-out"), prov = cp.provider;
+  run.disabled = true;
+  const started = performance.now();
+  const wait = (what) => {
+    if (!live()) return;
+    const s = Math.round((performance.now() - started) / 1000);
+    out.innerHTML = `<div class="cp-wait"><p><span class="cp-spin" aria-hidden="true"></span><span>${esc(what)}, ${PROV_NAME[prov]}… <span class="num">${s} s</span></span></p><p><span class="sk" style="width:90%"></span></p><p><span class="sk" style="width:65%"></span></p></div>`;
+  };
+  wait("Queuing investigation");
+  let job;
+  try {
+    job = await getJSON(`${CP}/investigate/${encodeURIComponent(txn)}?provider=${prov}${force ? "&force=true" : ""}`, { method: "POST" });
+  } catch (e) {
+    if (!live()) return;
+    out.innerHTML = `<p class="cp-msg err"><b>Could not start the investigation.</b> ${esc(e.message || e)}</p>`;
+    run.disabled = false; return;
+  }
+  cp.job = job.job_id;
+  for (;;) {
+    if (!live()) return;
+    let j;
+    try { j = await getJSON(API + job.report_url); }
+    catch (e) {
+      if (!live()) return;
+      out.innerHTML = `<p class="cp-msg err"><b>Lost track of the investigation.</b> ${esc(e.message || e)}</p>`;
+      run.disabled = false; return;
+    }
+    if (!live()) return;
+    if (j.status === "done" && j.report) { cp.done = `${txn}|${prov}`; renderReport(j, txn, token); run.disabled = false; run.lastChild.textContent = "Investigate again"; return; }
+    if (j.status === "failed") { out.innerHTML = `<p class="cp-msg err"><b>Investigation failed.</b> ${esc(j.error || "unknown error")}</p>`; run.disabled = false; return; }
+    wait(j.status === "running" ? "Investigating" : "Waiting for a free copilot slot");
+    await new Promise(r => setTimeout(r, 1200));
+  }
+}
+function renderReport(job, txn, token) {
+  const r = job.report, g = r.guardrail || {};
+  const fellBack = r.produced_by !== r.provider;
+  const evid = r.evidence.map(e => {
+    const fv = e.feature ? `${esc(e.feature)}${e.value != null ? " = " + esc(featValue(e.feature, e.value)) : ""}` : (e.value != null ? esc(String(e.value)) : "");
+    return `<li>${esc(e.claim)}<div class="src"><span class="tool" title="source tool">${esc(TOOL_LABEL[e.source_tool] || e.source_tool)}</span>${fv ? `<span title="feature = value from the tool output">${fv}</span>` : ""}</div></li>`;
+  }).join("");
+  const cites = r.policy_citations.length ? `<ul class="cites">${r.policy_citations.map(c => `<li><code>${esc(c.id)}</code>${c.reason ? `: ${esc(c.reason)}` : ""}</li>`).join("")}</ul>` : `<p class="d-note">No policy cited.</p>`;
+  const unc = r.uncertainty_notes.length ? `<h5>Uncertainty</h5><ul class="unc">${r.uncertainty_notes.map(n => `<li>${esc(n)}</li>`).join("")}</ul>` : "";
+  let guard;
+  if (fellBack) guard = `<span class="pill bad">${icon("i-x")}LLM report rejected, offline fallback</span>`;
+  else if (g.rejections) guard = `<span class="pill ok">${icon("i-check")}Passed after ${g.rejections} retr${g.rejections === 1 ? "y" : "ies"}</span>`;
+  else guard = `<span class="pill ok">${icon("i-check")}Passed: ${r.evidence.length} evidence items match tool output</span>`;
+  const tokens = r.usage ? (r.usage.input_tokens + r.usage.output_tokens + r.usage.cache_read_input_tokens + r.usage.cache_creation_input_tokens) : 0;
+  const pct = Math.round(r.confidence * 100);
+  $("#cp-out").innerHTML = `
+    ${fellBack ? `<p class="cp-msg fb"><b>Fell back to offline</b> because ${esc(g.fallback_reason || "the " + r.provider + " provider did not return a valid report")}.</p>` : ""}
+    <div class="cp-verdict"><span class="act ${r.recommended_action}" aria-label="Recommended action: ${r.recommended_action}">${r.recommended_action}</span>
+      <span class="conf">Confidence <span class="bar" role="img" aria-label="${pct}%"><i style="width:${pct}%"></i></span><b class="num">${pct}%</b></span>
+      <span class="pill">${esc((PATTERN[r.suspected_pattern] || r.suspected_pattern).toString())}</span></div>
+    <p class="cp-sum">${esc(r.summary)}</p>
+    <h5>Evidence</h5><ul class="ev">${evid}</ul>
+    <h5>Policy citations</h5>${cites}
+    ${unc}
+    <h5>Guardrail</h5><span class="guard">${guard}</span>
+    <div class="cp-foot"><span>By <b>${esc(r.label)}</b></span>${r.model ? `<span>Model <b>${esc(r.model)}</b></span>` : ""}<span>Latency <b>${(r.latency_ms / 1000).toFixed(r.latency_ms < 1000 ? 2 : 1)} s</b></span><span>Tokens <b>${fmt.int(tokens)}</b></span><span>Cost <b>$${r.cost_usd.toFixed(4)}</b></span><span>Prompt <b>${esc(r.prompt_version)}</b></span><span>Scored by <b>v${esc(r.scoring_model_version)}</b></span></div>
+    <div class="cp-fb" id="cp-fb"><div class="row"><span class="d-note" style="margin:0">Your call:</span><button class="btn" id="cp-ok">${icon("i-check")}Approve ${esc(r.recommended_action)}</button><button class="btn" id="cp-ovr">Override…</button></div></div>`;
+  const fb = $("#cp-fb");
+  const send = async (body) => {
+    try {
+      await getJSON(`${CP}/feedback/${encodeURIComponent(job.job_id)}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ analyst: "dashboard", ...body }) });
+      if (token !== cp.token) return;
+      fb.innerHTML = `<p class="cp-msg" style="background:var(--caught-bg);color:var(--caught)">${icon("i-check")} Recorded: ${body.verdict === "approve" ? "approved " + esc(r.recommended_action) : "overridden to " + esc(body.action)}. Feedback becomes eval data.</p>`;
+    } catch (e) { if (token === cp.token) fb.insertAdjacentHTML("beforeend", `<p class="cp-msg err">Could not save feedback: ${esc(e.message || e)}</p>`); }
+  };
+  $("#cp-ok").addEventListener("click", () => send({ verdict: "approve" }));
+  $("#cp-ovr").addEventListener("click", () => {
+    const others = ["block", "review", "allow"].filter(a => a !== r.recommended_action);
+    fb.innerHTML = `<div class="row"><label class="sr" for="cp-act">Your action</label><select id="cp-act">${others.map(a => `<option value="${a}">${a}</option>`).join("")}</select><label class="sr" for="cp-notes">Notes</label><input id="cp-notes" maxlength="2000" placeholder="Why (optional)"><button class="btn primary" id="cp-send">Save override</button></div>`;
+    $("#cp-act").focus();
+    $("#cp-send").addEventListener("click", () => send({ verdict: "override", action: $("#cp-act").value, notes: $("#cp-notes").value || null }));
+  });
 }
 
 /* =================================================================== attacks + toasts */
