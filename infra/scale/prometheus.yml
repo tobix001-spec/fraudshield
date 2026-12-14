@@ -1,0 +1,29 @@
+# Prometheus config for docker-compose.scale.yml (mounted at /etc/prometheus-scale/).
+# Same as infra/prometheus/prometheus.yml, except the API job discovers every replica through
+# the compose DNS name `api` (one A record per replica). Sum over `instance` in queries.
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+  external_labels:
+    project: fraudshield
+
+rule_files:
+  - /etc/prometheus/alerts.yml
+
+scrape_configs:
+  - job_name: fraudshield-api
+    scrape_interval: 5s
+    scrape_timeout: 4s
+    metrics_path: /metrics
+    dns_sd_configs:
+      - names: ["api"]
+        type: A
+        port: 8000
+        refresh_interval: 10s
+    relabel_configs:
+      - target_label: service
+        replacement: fraudshield-api
+
+  - job_name: prometheus
+    static_configs:
+      - targets: ["localhost:9090"]

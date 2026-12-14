@@ -1,0 +1,10 @@
+# BuildKit picks this up automatically for Dockerfile.pipelines (context = repo root).
+# Allow-list: package source, metadata, version constraints and the Prefect flows.
+*
+!pyproject.toml
+!README.md
+!constraints.txt
+!src/
+!pipelines/
+**/__pycache__
+src/*.egg-info

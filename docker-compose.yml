@@ -2,9 +2,11 @@
 #   cp .env.example .env        (or: make env / Initialize-Env in scripts/dev.ps1)
 #   docker compose up -d --build
 #   docker compose --profile demo up producer      # stream demo transactions
+#   docker compose -f docker-compose.yml -f docker-compose.scale.yml up -d   # 3 API replicas + nginx
 #
 # Host ports: api 8000 | kafka 9092 | redis 6379 | mlflow 5000 | prometheus 9090 | grafana 3000
-# In-network: kafka:29092, redis:6379, api:8000, mlflow:5000, prometheus:9090
+#             prefect 4200
+# In-network: kafka:29092, redis:6379, api:8000, mlflow:5000, prometheus:9090, prefect-server:4200
 
 name: ${COMPOSE_PROJECT_NAME:-fraudshield}
 
@@ -125,6 +127,9 @@ services:
       FRAUDSHIELD_MLFLOW_URL: http://mlflow:5000
       FRAUDSHIELD_PROMETHEUS_URL: http://prometheus:9090
       FRAUDSHIELD_GRAFANA_URL: http://grafana:3000
+      FRAUDSHIELD_PREFECT_URL: http://prefect-server:4200
+      # 1 process per container; scale with replicas (docker-compose.scale.yml / k8s HPA)
+      UVICORN_WORKERS: ${UVICORN_WORKERS:-1}
     volumes:
       - ./artifacts:/app/artifacts:ro
       - ./data:/app/data
@@ -172,6 +177,69 @@ services:
       kafka-init:
         condition: service_completed_successfully
     restart: "no"
+
+  prefect-server:
+    image: ${PREFECT_IMAGE:-prefecthq/prefect:3.9.8-python3.13}
+    command: ["prefect", "server", "start", "--host", "0.0.0.0", "--port", "4200"]
+    ports:
+      - "4200:4200"
+    environment:
+      PREFECT_HOME: /data/prefect
+      PREFECT_UI_API_URL: http://localhost:4200/api
+      PREFECT_SERVER_ANALYTICS_ENABLED: "false"
+    volumes:
+      - prefect-data:/data/prefect
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:4200/api/health', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+    restart: unless-stopped
+
+  # Serves the `retrain_on_drift` Prefect flow on a schedule (hourly by default): drift check
+  # (reference data vs the API's prediction log) -> retrain -> champion/challenger -> hot-reload
+  # every API replica. Runs skip cleanly while data/raw/transactions.parquet (`make data`) or
+  # the prediction log is missing/too small. New models go to the MLflow registry and the
+  # `retrain-artifacts` volume, never to the host ./artifacts the API serves in local mode.
+  retrain-worker:
+    image: fraudshield-pipelines:local
+    build:
+      context: .
+      dockerfile: infra/docker/Dockerfile.pipelines
+      args:
+        PREFECT_VERSION: ${PREFECT_VERSION:-3.9.8}
+    command:
+      - --serve
+      - --cron=${RETRAIN_CRON:-0 * * * *}
+      - --reference=/app/data/raw/transactions.parquet
+      - --current=/app/data/predictions.jsonl
+      - --api-url=http://api:8000
+      - --report=/app/reports/drift.html
+      - --dataset-kwargs=${RETRAIN_DATASET_KWARGS:-}
+    environment:
+      PREFECT_API_URL: http://prefect-server:4200/api
+      FRAUDSHIELD_MLFLOW_TRACKING_URI: http://mlflow:5000
+      FRAUDSHIELD_ARTIFACTS_DIR: /app/artifacts
+      FRAUDSHIELD_DATA_DIR: /app/data
+    volumes:
+      - ./data:/app/data:ro
+      - retrain-artifacts:/app/artifacts
+    depends_on:
+      prefect-server:
+        condition: service_healthy
+      mlflow:
+        condition: service_healthy
+      api:
+        condition: service_healthy
+    healthcheck:
+      # Prefect runner webserver (PREFECT_RUNNER_SERVER_ENABLE in the image)
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/health', timeout=3)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 60s
+    restart: unless-stopped
 
   prometheus:
     image: ${PROMETHEUS_IMAGE:-prom/prometheus:v3.5.0}
@@ -226,3 +294,5 @@ volumes:
   mlflow-data:
   prometheus-data:
   grafana-data:
+  prefect-data:
+  retrain-artifacts:

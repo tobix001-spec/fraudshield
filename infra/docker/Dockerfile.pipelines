@@ -1,0 +1,71 @@
+# FraudShield pipelines image: Prefect flows (drift check -> retrain -> promote -> hot reload).
+# Build context = repo root:
+#   docker build -f infra/docker/Dockerfile.pipelines -t fraudshield-pipelines .
+# Runs `pipelines/retrain_on_drift.py --serve` in docker compose (service `retrain-worker`),
+# registered with the `prefect-server` service. Needs the `ml` + `monitoring` extras.
+
+# ---------------------------------------------------------------- builder
+FROM python:3.13-slim AS builder
+
+ENV PIP_NO_CACHE_DIR=1 \
+    PIP_DISABLE_PIP_VERSION_CHECK=1 \
+    PYTHONDONTWRITEBYTECODE=1
+
+RUN python -m venv /opt/venv
+ENV PATH="/opt/venv/bin:$PATH"
+WORKDIR /build
+
+# 1) Dependencies only (cached unless pyproject/constraints change). Prefect is pinned to the
+#    same release as the prefect-server image (PREFECT_VERSION) so client and API match.
+ARG PREFECT_VERSION=3.9.8
+COPY pyproject.toml README.md constraints.txt ./
+RUN mkdir -p src/fraudshield && touch src/fraudshield/__init__.py \
+ && pip install --upgrade pip \
+ && pip install -c constraints.txt ".[ml,monitoring]" "prefect==${PREFECT_VERSION}"
+# xgboost pulls the multi-GPU NCCL wheel (~200 MB); CPU training never loads it.
+RUN pip uninstall -y nvidia-nccl-cu12 || true
+
+# 2) The actual package.
+COPY src ./src
+RUN pip install --no-deps --force-reinstall . \
+ && find /opt/venv -type d -name "__pycache__" -prune -exec rm -rf {} +
+
+# ---------------------------------------------------------------- runtime
+FROM python:3.13-slim AS runtime
+
+# libgomp1: OpenMP runtime required by LightGBM / XGBoost.
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends libgomp1 \
+ && rm -rf /var/lib/apt/lists/*
+
+RUN groupadd --system --gid 10001 app \
+ && useradd --system --uid 10001 --gid app --home-dir /app --shell /usr/sbin/nologin app
+
+COPY --from=builder /opt/venv /opt/venv
+
+# PREFECT_RUNNER_SERVER_*: the flow runner's webserver exposes GET /health (healthcheck below).
+ENV PATH="/opt/venv/bin:$PATH" \
+    PYTHONUNBUFFERED=1 \
+    PYTHONDONTWRITEBYTECODE=1 \
+    FRAUDSHIELD_ARTIFACTS_DIR=/app/artifacts \
+    FRAUDSHIELD_DATA_DIR=/app/data \
+    PREFECT_HOME=/app/.prefect \
+    MPLCONFIGDIR=/tmp/matplotlib \
+    MLFLOW_CACHE_DIR=/tmp \
+    PREFECT_RUNNER_SERVER_ENABLE=true \
+    PREFECT_RUNNER_SERVER_HOST=0.0.0.0 \
+    PREFECT_RUNNER_SERVER_PORT=8080
+
+WORKDIR /app
+COPY pipelines ./pipelines
+RUN mkdir -p /app/artifacts /app/data /app/reports /app/.prefect && chown -R app:app /app
+USER app
+
+EXPOSE 8080
+
+HEALTHCHECK --interval=30s --timeout=5s --start-period=60s --retries=3 \
+  CMD python -c "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8080/health', timeout=3).status == 200 else 1)"
+
+# docker compose passes the flow arguments (reference/current paths, api url, schedule).
+ENTRYPOINT ["python", "pipelines/retrain_on_drift.py"]
+CMD ["--help"]

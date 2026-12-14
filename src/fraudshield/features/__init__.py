@@ -3,8 +3,12 @@ from fraudshield.features.offline import build_offline_features
 from fraudshield.features.state import (
     InMemoryStateStore,
     RedisStateStore,
+    StateLockError,
+    StateLockLost,
+    StateLockTimeout,
     StateStore,
     UserState,
+    user_lock,
 )
 
 __all__ = [
@@ -12,8 +16,12 @@ __all__ = [
     "FeatureComputer",
     "InMemoryStateStore",
     "RedisStateStore",
+    "StateLockError",
+    "StateLockLost",
+    "StateLockTimeout",
     "StateStore",
     "UserState",
     "build_offline_features",
     "to_epoch",
+    "user_lock",
 ]

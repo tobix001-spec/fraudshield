@@ -2,6 +2,16 @@
 # NOTE: the model artifact comes from the MLflow registry (FRAUDSHIELD_MODEL_SOURCE=mlflow,
 # alias `champion`, see configmap.yaml); the image contains code only. Promoting a new
 # champion in MLflow + `kubectl rollout restart deployment/fraudshield-api` ships a new model.
+#
+# SCALING MODEL: one uvicorn process per pod (UVICORN_WORKERS=1, the image default), scaled
+# horizontally by replicas + the HPA (api-hpa.yaml). This is correct for per-user feature state
+# because every read-modify-write of a user's state runs under a Redis-side per-user lock
+# (SET NX PX + token, fenced write, compare-and-delete release; see features/state.py), so
+# concurrent requests for the same user on different pods are serialised.
+# We deliberately do NOT run several uvicorn workers per pod: each worker would keep its own
+# Prometheus registry and a scrape would only see one of them (that needs prometheus_client's
+# multiprocess mode). With 1 process per pod, Prometheus scrapes every pod via the annotations
+# below and the per-pod CPU request/limit maps 1:1 to the HPA's CPU target.
 apiVersion: apps/v1
 kind: Deployment
 metadata:

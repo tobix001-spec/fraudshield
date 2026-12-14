@@ -14,10 +14,11 @@ ENV PATH="/opt/venv/bin:$PATH"
 WORKDIR /build
 
 # 1) Dependencies only (cached unless pyproject changes): install against a stub package.
+#    ai = investigation copilot (/copilot); it also brings httpx, which the /live probes need.
 COPY pyproject.toml README.md constraints.txt ./
 RUN mkdir -p src/fraudshield && touch src/fraudshield/__init__.py \
  && pip install --upgrade pip \
- && pip install -c constraints.txt ".[serving,ml]"
+ && pip install -c constraints.txt ".[serving,ml,ai]"
 # xgboost pulls the multi-GPU NCCL wheel (~200 MB); CPU inference never loads it.
 RUN pip uninstall -y nvidia-nccl-cu12 || true
 
@@ -59,4 +60,11 @@ EXPOSE 8000
 HEALTHCHECK --interval=15s --timeout=3s --start-period=20s --retries=3 \
   CMD python -c "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=2).status == 200 else 1)"
 
-CMD ["uvicorn", "fraudshield.serving.app:app", "--host", "0.0.0.0", "--port", "8000", "--no-access-log"]
+# Scaling: the default and recommended setup is ONE uvicorn process per container, scaled by
+# replicas (k8s HPA, or docker-compose.scale.yml). Per-user feature state stays correct across
+# processes thanks to the Redis-side per-user lock (features/state.py).
+# UVICORN_WORKERS>1 also works for scoring, but Prometheus metrics live in each worker's own
+# registry, so a /metrics scrape only sees the worker that answered (prometheus_client's
+# multiprocess mode would be needed). Prefer replicas; use workers only for quick experiments.
+ENV UVICORN_WORKERS=1
+CMD ["sh", "-c", "exec uvicorn fraudshield.serving.app:app --host 0.0.0.0 --port 8000 --no-access-log --workers \"${UVICORN_WORKERS:-1}\""]

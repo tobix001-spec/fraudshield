@@ -1,0 +1,51 @@
+# Horizontal scaling override: N API replicas (default 3) behind an nginx load balancer on :8000.
+#
+#   docker compose -f docker-compose.yml -f docker-compose.scale.yml up -d --build
+#   API_REPLICAS=5 docker compose -f docker-compose.yml -f docker-compose.scale.yml up -d
+#
+# Why replicas and not `uvicorn --workers N`: each replica is one process with its own
+# Prometheus registry, and Prometheus scrapes every replica individually (DNS service
+# discovery below), so the dashboards stay exact. Per-user feature state is shared in Redis and
+# stays correct under concurrency thanks to the Redis-side per-user lock (features/state.py).
+# Model hot-reload: the retrain worker resolves `api` to every replica IP and reloads each one.
+
+services:
+  api:
+    ports: !reset []          # replicas cannot share host port 8000; the load balancer owns it
+    deploy:
+      replicas: ${API_REPLICAS:-3}
+
+  api-lb:
+    image: ${NGINX_IMAGE:-nginx:1.28-alpine}
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./infra/scale/nginx.conf:/etc/nginx/nginx.conf:ro
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8000/lb-health > /dev/null"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 5s
+    restart: unless-stopped
+
+  # Stream traffic goes through the load balancer so it is spread across replicas.
+  consumer:
+    environment:
+      FRAUDSHIELD_API_URL: http://api-lb:8000
+    depends_on:
+      api-lb:
+        condition: service_healthy
+
+  # Scrape every replica (DNS A records of `api`) instead of whichever one `api:8000` hits.
+  prometheus:
+    command:
+      - --config.file=/etc/prometheus-scale/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.retention.time=7d
+      - --web.enable-lifecycle
+    volumes:
+      - ./infra/scale/prometheus.yml:/etc/prometheus-scale/prometheus.yml:ro
