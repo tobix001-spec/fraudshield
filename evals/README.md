@@ -25,7 +25,37 @@ Each case is scored with the production model, then investigated by one provider
 
 Results go to `results/<provider>_<stamp>.json` and to the MLflow experiment `fraudshield-copilot`. The model registry is not touched.
 
-## Results (2026-12-14, scoring model = current local bundle)
+## Final results (2026-12-14, scoring model = LightGBM v2 champion, 27 features)
+
+The golden set was rebuilt with 27-feature vectors (same 50 cases and labels). Claude ran on
+all 50 cases with the Haiku-class default (`claude-haiku-5-5`, thinking off, effort low,
+`max_tokens` 2048, `--max-usd 1.0`; printed estimate $0.1654).
+
+| Metric | offline (v2) | local qwen3:8b (v1 model, earlier run) | claude-haiku-5-5 (v2) |
+|---|---|---|---|
+| Action agreement (exact) | 66% | 68% | 66% |
+| Acceptable action | 90% | 82% | **96%** |
+| Fraud escalated (block/review) | 84% | 75% | **94%** |
+| Model flag recall (baseline) | 62% | 62% | 62% |
+| Legit wrongly blocked | 0% | 0% | 0% |
+| Faithfulness / citation validity | 100% / 100% | 100% / 100% | 100% / 100% |
+| Reports by the requested provider | 100% | 82% | 78% |
+| Retry rate / schema-failure rate | 0% / n/a | 22% / 17% | 36% / 14% |
+| Fallback | 0% | 18% | 22% (to local, then offline) |
+| Latency p50 / p95 | 14 ms / 15 ms | 23.1 s / 67.5 s | 9.2 s / 42.5 s |
+| $ / case | $0 | $0 | $0.0016 |
+
+Files: `results/offline_20261214T161323Z.json`, `results/claude_20261214T165954Z.json`
+(MLflow run `3a6661e1`). The local column is the earlier run on the v1 model (not re-run).
+The LLM-as-judge pass was not run for this Claude run (time budget).
+
+First attempt (`results/claude_20261214T163932Z.json`, $0.0629): with `max_tokens` 1024,
+35 of 50 Haiku reports were truncated and 98% fell back. The default cap is now 2048.
+
+**Exact Claude spend in this phase (data/copilot/spend.jsonl, 243 requests): $0.143598**
+($0.062917 first attempt + $0.080681 final run). No other Claude calls were made.
+
+## Earlier results (2026-12-14, scoring model = XGBoost v1, 22 features)
 
 | Metric | offline | local (qwen3:8b) | claude (opus-5-5, partial) |
 |---|---|---|---|
