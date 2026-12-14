@@ -144,6 +144,8 @@ Session budget ran low on 2026-12-14. State at handoff:
 - Anthropic budget: $1.85 spent before guards + the integration eval spend (see data/copilot/spend.jsonl);
   user cap is $5 total after the top-up.
 
+- 2026-12-14 FINAL: integration done (see reports/e2e/FINAL_RESULTS.md). All 13 nodes green; Locust 1 vs 3 replicas: 77 -> 218 rps, p99 470 -> 100 ms; Claude Haiku eval 50 cases: 96% acceptable action, 100% faithful, spend $0.1436 (total Claude spend ~$1.99). RISK: the hourly Prefect retrain can overwrite artifacts/model with a weaker compose-trained model -> pause the deployment in the Prefect UI (:4200). The v2 champion is backed up at artifacts/model_v2_champion_backup (restore: copy it back to artifacts/model, then POST /admin/reload-model).
+
 ## 9. Progress Log
 - 2026-12-14 — Lead: plan + AGENTS.md written. Starting Phase 1.
 - 2026-12-14 — Lead: Phase 1 done. Synthetic generator (3 fraud patterns, drift knobs), loaders
