@@ -1,0 +1,25 @@
+# Non-secret runtime settings for the API (see src/fraudshield/config.py).
+# Every key maps to a fraudshield.config.Settings field via the FRAUDSHIELD_ prefix.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: fraudshield-config
+  namespace: fraudshield
+  labels:
+    app.kubernetes.io/part-of: fraudshield
+data:
+  # In Kubernetes the model artifact is NOT baked into the image: the API pulls the
+  # bundle for the `champion` alias from the MLflow model registry at startup.
+  FRAUDSHIELD_MODEL_SOURCE: "mlflow"
+  FRAUDSHIELD_MLFLOW_TRACKING_URI: "http://mlflow.fraudshield.svc.cluster.local:5000"
+  FRAUDSHIELD_MLFLOW_EXPERIMENT: "fraudshield"
+  FRAUDSHIELD_REGISTERED_MODEL_NAME: "fraudshield-classifier"
+  FRAUDSHIELD_CHAMPION_ALIAS: "champion"
+  # Online feature state shared by all replicas.
+  FRAUDSHIELD_REDIS_URL: "redis://redis.fraudshield.svc.cluster.local:6379/0"
+  # Writable paths (root filesystem is read-only; these live on an emptyDir volume).
+  FRAUDSHIELD_DATA_DIR: "/var/lib/fraudshield/data"
+  FRAUDSHIELD_ARTIFACTS_DIR: "/var/lib/fraudshield/artifacts"
+  FRAUDSHIELD_PREDICTION_LOG_PATH: "/var/lib/fraudshield/data/predictions.jsonl"
+  FRAUDSHIELD_REVIEW_COST_PER_ALERT: "5.0"
+  FRAUDSHIELD_FRAUD_RECOVERY_RATE: "1.0"

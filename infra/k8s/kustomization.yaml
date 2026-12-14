@@ -1,0 +1,21 @@
+# Deploy:  kubectl apply -k infra/k8s
+# The API expects an MLflow server reachable at FRAUDSHIELD_MLFLOW_TRACKING_URI (configmap.yaml)
+# because in Kubernetes the model is loaded from the MLflow registry (MODEL_SOURCE=mlflow).
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: fraudshield
+labels:
+  - pairs:
+      app.kubernetes.io/managed-by: kustomize
+resources:
+  - namespace.yaml
+  - configmap.yaml
+  - redis.yaml
+  - api-deployment.yaml
+  - api-service.yaml
+  - api-hpa.yaml
+  - api-pdb.yaml
+images:
+  - name: ghcr.io/your-github-user/fraudshield-api
+    newName: ghcr.io/your-github-user/fraudshield-api  # set to your GHCR image (lower-case owner)
+    newTag: latest

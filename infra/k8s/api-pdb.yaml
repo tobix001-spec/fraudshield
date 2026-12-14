@@ -1,0 +1,13 @@
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: fraudshield-api
+  namespace: fraudshield
+  labels:
+    app.kubernetes.io/name: fraudshield-api
+    app.kubernetes.io/part-of: fraudshield
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: fraudshield-api
