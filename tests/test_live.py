@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import random
 import socket
 import threading
 import time
@@ -20,7 +21,7 @@ from fraudshield.features import FEATURE_NAMES, build_offline_features
 from fraudshield.model_artifact import ModelMetadata, save_bundle
 from fraudshield.schemas import PredictionLogRecord
 from fraudshield.serving.app import create_app
-from fraudshield.serving.live import PAGE_PATH, explain_frame, histogram_quantile
+from fraudshield.serving.live import PAGE_PATH, build_attack, explain_frame, histogram_quantile
 
 UNREACHABLE = "http://127.0.0.1:9"  # discard port: nothing listens there
 
@@ -259,6 +260,64 @@ def test_simulate_start_records_scoreboard_stop(client: TestClient, settings: Se
 def test_simulate_validates_input(client: TestClient):
     assert client.post("/live/simulate", json={"action": "jump"}).status_code == 422
     assert client.post("/live/simulate", json={"action": "start", "rate": 0}).status_code == 422
+    assert client.post("/live/simulate", json={"action": "inject"}).status_code == 422
+    bad = {"action": "inject", "pattern": "phishing"}
+    assert client.post("/live/simulate", json=bad).status_code == 422
+
+
+@pytest.mark.parametrize("pattern", ["account_takeover", "card_testing", "stealth"])
+def test_build_attack_uses_generator_pattern(pattern: str):
+    now = pd.Timestamp("2026-12-14T12:00:00Z")
+    history, attack = build_attack(pattern, random.Random(7), now)
+    assert len(history) >= 3 and (history["is_fraud"] == 0).all()
+    assert len(attack) >= 1 and (attack["fraud_pattern"] == pattern).all()
+    assert attack["timestamp"].max() == now  # attack ends now, history precedes it
+    assert history["timestamp"].max() < attack["timestamp"].min()
+
+
+def test_inject_attack_is_scored_labelled_and_reported(client: TestClient, settings: Settings):
+    r = client.post("/live/simulate", json={"action": "inject", "pattern": "card_testing"})
+    assert r.status_code == 200
+    body = r.json()
+    attack = body["attack"]
+    assert attack["pattern"] == "card_testing" and attack["n_txns"] >= 4
+    assert body["running"] is False  # injection does not need the background simulator
+
+    done = _wait_for(
+        lambda: next(
+            (
+                a
+                for a in client.get("/live/summary").json()["simulator"]["attacks"]
+                if a["id"] == attack["id"] and a["done"]
+            ),
+            None,
+        ),
+        timeout=20,
+    )
+    assert done["scored"] == done["n_txns"] and done["error"] is None
+    assert done["verdict"] in {"caught", "partly_caught", "missed"}
+    assert done["flagged"] == sum(r["flagged"] for r in done["results"])
+    assert all(r["latency_ms"] > 0 for r in done["results"])
+
+    # Scored through the /predict path: logged, counted and labelled for the scoreboard.
+    logged = [
+        json.loads(line)
+        for line in settings.prediction_log_path.read_text(encoding="utf-8").splitlines()
+    ]
+    assert [rec["transaction_id"] for rec in logged] == done["txn_ids"]
+    assert all(rec["user_id"] == done["user"] for rec in logged)
+    sb = client.get("/live/summary").json()["simulator"]["scoreboard"]
+    assert sb["tp"] + sb["fn"] == done["n_txns"] and sb["tp"] == done["flagged"]
+    assert sb["by_pattern"]["card_testing"]["total"] == done["n_txns"]
+
+    # The SSE feed carries ground truth for the injected transactions.
+    _wait_for(lambda: client.get("/live/summary").json()["log"]["records_seen"] >= len(logged))
+    with client.stream("GET", "/live/stream?max_events=1") as resp:
+        (_, hello), *_ = _sse_events(resp.iter_lines())
+    truths = {rec["id"]: rec.get("truth") for rec in hello["records"]}
+    assert truths[done["txn_ids"][0]]["pattern"] == "card_testing"
+    # ...and the alert backfill holds every attack txn (all fraudulent), oldest first.
+    assert [rec["id"] for rec in hello["alerts"]] == done["txn_ids"]
 
 
 def test_drift_needs_enough_data(client: TestClient):

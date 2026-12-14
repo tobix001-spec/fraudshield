@@ -157,3 +157,37 @@ Before/after screenshots at 1920×1080 and 1366×768 (`docs/images/live_dashboar
 `live_dashboard.png` = new, plus `live_dashboard_case.png` with the case drawer open and
 `live_dashboard_attack.png` mid-attack). All /live tests pass, plus new tests for `inject`. ruff clean.
 The agent self-reviews its own screenshots against 7.1/7.2 and iterates at least twice.
+
+### 7.5 Research takeaways (UI/UX Agent)
+Sources: dashboard UX guidance (5-second rule, real-time dashboard UX in Smashing Magazine 2025,
+operations-dashboard practice), Sift Console / evaluation guide (score + positive and negative
+signals), Material dark-theme guidance (elevation by lighter surfaces, AA on every surface),
+plus Stripe Radar, Datadog service map and Linear/Vercel-style polish already noted in §6.
+1. **Status and exceptions first.** Ops views answer "is anything wrong / what did we catch" at
+   a glance: a KPI strip leads the page; detail sits one click away (drawers, tooltips).
+2. **Progressive disclosure.** Not-running components fold into one chip row; full SHAP lives in
+   the case drawer; simulator rate/drift live in a "Traffic settings" popover.
+3. **Show positive *and* negative signals** (Sift): alert cards say "Why:" for catches and
+   "Looked legit:" for misses; the waterfall shows both directions from the baseline.
+4. **An empty screen is a call to action.** The idle page offers one prominent "Run live demo"
+   (traffic, then an account takeover, card testing and stealth attack), plus a 3-step tour.
+5. **Too-fast updates hurt decisions.** Renders are capped at 10/s, alerts pause on hover and on
+   Space, numbers roll instead of jumping, and the connection chip states freshness.
+6. **Dark theme done right.** Graphite surfaces get lighter with elevation instead of heavy
+   borders; all text is ≥ 4.5:1 on the lightest surface it sits on; one accent (periwinkle) for
+   interactive things; red/green/amber/yellow only for fraud, caught, missed and false alarms,
+   always with an icon and a word.
+
+### 7.6 Delivered (UI/UX Agent)
+- `POST /live/simulate {"action": "inject", "pattern": "account_takeover"|"card_testing"|"stealth"}`:
+  `build_attack()` draws one-user populations from the unchanged generator until it picks the
+  pattern, warms the victim's history into the feature store, then replays the attack through
+  `_Services.score` 0.45 s apart. Progress and verdict (caught / partly caught / missed, $ blocked,
+  per-txn latency) appear in `simulator.attacks` of `GET /live/summary`.
+- SSE `hello` now also carries `alerts` (latest 30 flagged or fraudulent records).
+- Page URL flags (screenshots and demos): `?tour=0` skips the first-run tour, `?demo=1` starts
+  the demo on load, `?open=case` opens the newest caught case once it appears.
+- Keyboard: `D` demo start/stop, `1`-`3` attacks, `Space` pause alerts, `?` tour, `Esc` close.
+- Screenshots: `docs/images/live_dashboard.png` (1920×1080), `live_dashboard_laptop.png`
+  (1366×768), `live_dashboard_case.png`, `live_dashboard_attack.png`; v1 kept as
+  `live_dashboard_v1.png`.

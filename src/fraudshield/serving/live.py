@@ -8,7 +8,8 @@ Mounted on the scoring API as ``/live`` (see ``serving/app.py``)::
     GET  /live/status           health of every pipeline component (real probes, <= 1 s each)
     GET  /live/explain/{id}     per-feature contributions for one logged prediction
     GET  /live/drift            PSI of the latest N logged predictions vs the first N
-    POST /live/simulate         start/stop in-process synthetic traffic (labels kept in memory)
+    POST /live/simulate         start/stop in-process synthetic traffic (labels kept in memory),
+                                or inject one attack of a chosen pattern on a fresh victim
     GET  /live/summary          scoreboard: throughput, latency, alert rate, confusion counts
 
 Honesty rules: every number comes from the prediction log, the Prometheus registry of this
@@ -49,7 +50,7 @@ import numpy as np
 import pandas as pd
 from fastapi import APIRouter, FastAPI, HTTPException, Query, Request, status
 from fastapi.responses import FileResponse, StreamingResponse
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 
 from fraudshield.config import Settings
 from fraudshield.data.generator import generate_transactions
@@ -69,6 +70,7 @@ RECENT_MAX = 5000  # records kept in memory for /explain and /drift
 BASELINE_MAX = 2000  # first N records of the log = drift reference window
 BACKFILL_BYTES = 2_000_000  # history read from the end of the log at startup
 SSE_BACKFILL = 60  # records sent to a client when it connects
+SSE_ALERT_BACKFILL = 30  # recent flagged / fraudulent records also sent on connect
 SSE_BATCH_MAX = 200  # rows per SSE batch (the feed shows at most 200 rows)
 SUBSCRIBER_QUEUE = 64
 STREAM_ACTIVE_S = 15.0  # stream traffic seen within this window -> producer/consumer up
@@ -86,6 +88,13 @@ SIM_DAYS_PER_CHUNK = 9
 SIM_WARMUP_DAYS = 3  # history pre-loaded into the feature store, not scored
 SIM_MAX_BATCH = 200
 SIM_LABELS_MAX = 200_000
+
+# Attack injection (POST /live/simulate {"action": "inject", "pattern": ...})
+ATTACK_HISTORY_DAYS = 14  # normal activity generated for the victim before the attack
+ATTACK_MIN_HISTORY = 3  # victims need some history, or every feature looks "new"
+ATTACK_MAX_SEEDS = 300  # generator draws tried until it picks the requested pattern
+ATTACK_STEP_S = 0.45  # replay spacing, so the attack can be watched on the map
+ATTACKS_KEPT = 12
 
 # Probes
 PROBE_TIMEOUT_S = 1.0
@@ -398,6 +407,18 @@ class LogHub:
     def backfill(self, n: int = SSE_BACKFILL) -> list[dict[str, Any]]:
         return [e.event for e in list(self._recent)[-n:]]
 
+    def backfill_alerts(self, n: int = SSE_ALERT_BACKFILL) -> list[dict[str, Any]]:
+        """Latest flagged or (known) fraudulent records, oldest first, so a page that opens
+        mid-session starts with a populated alert list rather than an empty one."""
+        out: list[dict[str, Any]] = []
+        for entry in reversed(self._recent):
+            ev = entry.event
+            if ev["flag"] or ev.get("truth", {}).get("fraud"):
+                out.append(ev)
+                if len(out) >= n:
+                    break
+        return out[::-1]
+
     def get(self, transaction_id: str) -> PredictionLogRecord | None:
         entry = self._index.get(transaction_id)
         return entry.record if entry else None
@@ -543,8 +564,11 @@ def _ms(seconds: float | None) -> float | None:
 
 
 # =========================================================================== simulator
+AttackPattern = Literal["account_takeover", "card_testing", "stealth"]
+
+
 class SimulateRequest(BaseModel):
-    action: Literal["start", "stop"]
+    action: Literal["start", "stop", "inject"]
     rate: float = Field(20.0, ge=1.0, le=200.0, description="transactions per second")
     victim_rate: float = Field(
         0.12, ge=0.0, le=0.5, description="share of simulated users attacked by a fraudster"
@@ -552,6 +576,15 @@ class SimulateRequest(BaseModel):
     amount_shift: float = Field(
         1.0, ge=0.2, le=5.0, description="multiply all amounts (>1 simulates data drift)"
     )
+    pattern: AttackPattern | None = Field(
+        None, description="inject only: which of the generator's fraud patterns to launch"
+    )
+
+    @model_validator(mode="after")
+    def _inject_needs_pattern(self) -> SimulateRequest:
+        if self.action == "inject" and self.pattern is None:
+            raise ValueError("action 'inject' requires a pattern")
+        return self
 
 
 @dataclass
@@ -600,6 +633,86 @@ def _to_transaction(rec: dict[str, Any]) -> Transaction:
     return Transaction.model_validate(data)
 
 
+def build_attack(
+    pattern: str, rng: random.Random, now: pd.Timestamp
+) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """One fresh victim with `pattern`: ``(normal history, attack txns)``, oldest first.
+
+    Uses the project's generator unchanged: a one-user population with ``victim_rate=1`` is
+    drawn with new seeds until the generator itself picks `pattern` for the victim (and the
+    victim has some normal activity before the attack). Everything is then shifted in time so
+    the attack's last transaction happens at `now`; the generator's spacing between attack
+    transactions (seconds to hours) is kept in the event timestamps.
+    """
+    for _ in range(ATTACK_MAX_SEEDS):
+        df = generate_transactions(
+            n_users=1, days=ATTACK_HISTORY_DAYS, seed=rng.randrange(1, 2**31), victim_rate=1.0
+        )
+        fraud_mask = df["is_fraud"] == 1
+        if not fraud_mask.any() or df.loc[fraud_mask, "fraud_pattern"].iloc[0] != pattern:
+            continue
+        ts = pd.to_datetime(df["timestamp"], utc=True)
+        history_mask = ~fraud_mask & (ts < ts[fraud_mask].min())
+        if history_mask.sum() < ATTACK_MIN_HISTORY:
+            continue
+        df["timestamp"] = ts + (now - ts[fraud_mask].max())
+        return df.loc[history_mask].copy(), df.loc[fraud_mask].copy()
+    raise RuntimeError(
+        f"generator did not produce a {pattern!r} attack in {ATTACK_MAX_SEEDS} tries"
+    )
+
+
+@dataclass
+class Attack:
+    """One injected attack and what the model did with each of its transactions."""
+
+    id: str
+    pattern: str
+    user: str
+    txn_ids: list[str]
+    amounts: list[float]
+    started_at: float
+    results: list[dict[str, Any]] = field(default_factory=list)
+    finished_at: float | None = None
+    error: str | None = None
+
+    def to_dict(self) -> dict[str, Any]:
+        flagged = [r for r in self.results if r["flagged"]]
+        done = self.finished_at is not None
+        n_flagged, n = len(flagged), len(self.txn_ids)
+        if not done:
+            verdict = "running"
+        elif self.error is not None:
+            verdict = "error"
+        elif n_flagged == 0:
+            verdict = "missed"
+        else:
+            verdict = "caught" if n_flagged == n else "partly_caught"
+        latencies = [r["latency_ms"] for r in self.results]
+        return {
+            "id": self.id,
+            "pattern": self.pattern,
+            "user": self.user,
+            "n_txns": n,
+            "txn_ids": self.txn_ids,
+            "scored": len(self.results),
+            "flagged": n_flagged,
+            "first_flag_at": next(
+                (i + 1 for i, r in enumerate(self.results) if r["flagged"]), None
+            ),
+            "amount_total": round(sum(self.amounts), 2),
+            "amount_caught": round(sum(r["amount"] for r in flagged), 2),
+            "max_p": max((r["p"] for r in self.results), default=None),
+            "mean_latency_ms": sum(latencies) / len(latencies) if latencies else None,
+            "done": done,
+            "verdict": verdict,
+            "error": self.error,
+            "started_at": self.started_at,
+            "finished_at": self.finished_at,
+            "results": self.results,
+        }
+
+
 class Simulator:
     """Background producer of synthetic traffic that is scored in-process.
 
@@ -625,6 +738,9 @@ class Simulator:
         self.last_error: str | None = None
         self._pending: deque[Transaction] = deque()
         self._stopping = False
+        self.attacks: deque[Attack] = deque(maxlen=ATTACKS_KEPT)
+        self._attack_seq = 0
+        self._attack_tasks: set[asyncio.Task[None]] = set()
 
     @property
     def running(self) -> bool:
@@ -726,6 +842,84 @@ class Simulator:
                     await self.task
         self.task = None
 
+    # ------------------------------------------------------------------ attack injection
+    async def inject(self, pattern: str) -> Attack:
+        """Launch one attack of `pattern` on a fresh victim, right now.
+
+        The victim's normal history goes into the feature store (not scored, like the
+        simulator's warm-up); the attack transactions are then scored one by one through
+        `_Services.score` (the /predict code path), ATTACK_STEP_S apart so they can be
+        followed on the page. Labels are recorded first, so the feed and the scoreboard
+        know the ground truth. Works with or without the background simulator running.
+        """
+        self._attack_seq += 1
+        tag = f"{int(time.time()) % 100000:05d}{self._attack_seq:03d}"
+        history, attack_df = await asyncio.to_thread(
+            build_attack, pattern, random.Random(), pd.Timestamp.now(tz="UTC")
+        )
+        user = f"sim{tag}-u_victim{self._attack_seq:03d}"
+        svc = self._services_getter()
+
+        def warm_up() -> None:
+            for row in history[RAW_COLUMNS].itertuples(index=False):
+                svc.compute_features(_to_transaction({**row._asdict(), "user_id": user}))
+
+        await asyncio.to_thread(warm_up)
+        txns: list[Transaction] = []
+        for i, row in enumerate(attack_df[RAW_COLUMNS].itertuples(index=False)):
+            rec = {**row._asdict(), "user_id": user, "transaction_id": f"{SIM_PREFIX}atk{tag}-{i}"}
+            txns.append(_to_transaction(rec))
+            self.labels[rec["transaction_id"]] = {
+                "fraud": True,
+                "pattern": pattern,
+                "amount": float(rec["amount"]),
+                "attack": f"atk{tag}",
+            }
+        attack = Attack(
+            id=f"atk{tag}",
+            pattern=pattern,
+            user=user,
+            txn_ids=[t.transaction_id for t in txns],
+            amounts=[t.amount for t in txns],
+            started_at=_now(),
+        )
+        self.attacks.append(attack)
+        task = asyncio.create_task(self._run_attack(attack, txns), name=f"live-attack-{tag}")
+        self._attack_tasks.add(task)
+        task.add_done_callback(self._attack_tasks.discard)
+        return attack
+
+    async def _run_attack(self, attack: Attack, txns: list[Transaction]) -> None:
+        try:
+            for i, txn in enumerate(txns):
+                if i:
+                    await asyncio.sleep(ATTACK_STEP_S)
+                svc = self._services_getter()
+                (resp,) = await asyncio.to_thread(svc.score, [txn])
+                self.scoreboard.update(self.labels[txn.transaction_id], resp.is_fraud)
+                self.sent += 1
+                attack.results.append(
+                    {
+                        "id": txn.transaction_id,
+                        "amount": txn.amount,
+                        "p": resp.fraud_probability,
+                        "flagged": resp.is_fraud,
+                        "latency_ms": resp.latency_ms,
+                    }
+                )
+        except Exception as exc:
+            attack.error = f"{type(exc).__name__}: {exc}"
+            logger.exception("attack injection failed")
+        finally:
+            attack.finished_at = _now()
+
+    async def cancel_attacks(self) -> None:
+        for task in list(self._attack_tasks):
+            task.cancel()
+        for task in list(self._attack_tasks):
+            with contextlib.suppress(asyncio.CancelledError):
+                await task
+
     def state(self, review_cost: float) -> dict[str, Any]:
         return {
             "running": self.running,
@@ -736,6 +930,7 @@ class Simulator:
             "started_at": self.started_at,
             "last_error": self.last_error,
             "scoreboard": self.scoreboard.to_dict(review_cost),
+            "attacks": [a.to_dict() for a in self.attacks],
         }
 
 
@@ -846,6 +1041,7 @@ class LiveState:
 
     async def stop(self) -> None:
         await self.sim.stop()
+        await self.sim.cancel_attacks()
         for task in self.tasks:
             task.cancel()
         for task in self.tasks:
@@ -1140,7 +1336,8 @@ async def stream(
     request: Request,
     max_events: int | None = Query(None, ge=1, description="close after N events (tests, curl)"),
 ) -> StreamingResponse:
-    """SSE: `hello` (backfill), then `batch` events as predictions are logged, plus a
+    """SSE: `hello` (backfill: latest records + latest alerts), then `batch` events as
+    predictions are logged, plus a
     `heartbeat` every 5 s so the page can tell "quiet" from "disconnected"."""
     live = _live(request)
     queue = live.hub.subscribe()
@@ -1149,7 +1346,14 @@ async def stream(
         sent = 0
         try:
             yield "retry: 3000\n\n"
-            yield _sse("hello", {"records": live.hub.backfill(), "mode": live.mode()})
+            yield _sse(
+                "hello",
+                {
+                    "records": live.hub.backfill(),
+                    "alerts": live.hub.backfill_alerts(),
+                    "mode": live.mode(),
+                },
+            )
             sent += 1
             while max_events is None or sent < max_events:
                 if await request.is_disconnected():
@@ -1231,15 +1435,27 @@ async def drift(request: Request, n: int = Query(500, ge=50, le=BASELINE_MAX)) -
 
 @router.post("/simulate")
 async def simulate(body: SimulateRequest, request: Request) -> dict[str, Any]:
-    """Start (or reconfigure) / stop the in-process traffic simulator."""
+    """Start (or reconfigure) / stop the in-process traffic simulator, or inject one attack.
+
+    ``{"action": "inject", "pattern": "card_testing"}`` launches that attack on a fresh
+    victim now; the response carries it under ``attack`` and its progress (per-txn score,
+    decision, latency) is reported in ``simulator.attacks`` of ``GET /live/summary``.
+    """
     live = _live(request)
+    if body.action in ("start", "inject") and not live.services.model.is_loaded:
+        raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, detail="no model loaded")
+    attack: Attack | None = None
     if body.action == "start":
-        if not live.services.model.is_loaded:
-            raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, detail="no model loaded")
         await live.sim.start(body)
+    elif body.action == "inject":
+        assert body.pattern is not None  # enforced by SimulateRequest
+        attack = await live.sim.inject(body.pattern)
     else:
         await live.sim.stop()
-    return live.sim.state(live.settings.review_cost_per_alert)
+    out = live.sim.state(live.settings.review_cost_per_alert)
+    if attack is not None:
+        out["attack"] = attack.to_dict()
+    return out
 
 
 @router.get("/summary")
