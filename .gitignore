@@ -25,6 +25,7 @@ htmlcov/
 # ML / data artifacts (never commit). Anchored with "/" so src/fraudshield/data/ is NOT ignored.
 /mlruns/
 /mlflow.db
+/mlflow.db-journal
 /mlartifacts/
 /artifacts/
 /data/
