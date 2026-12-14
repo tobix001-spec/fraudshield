@@ -1,0 +1,53 @@
+# FraudShield alert rules (loaded via rule_files in prometheus.yml).
+groups:
+  - name: fraudshield-api
+    rules:
+      - alert: APIDown
+        expr: up{job="fraudshield-api"} == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "FraudShield API is down"
+          description: "Prometheus cannot scrape {{ $labels.instance }} for more than 1 minute."
+
+      - alert: HighP99Latency
+        expr: |
+          histogram_quantile(
+            0.99,
+            sum by (le) (rate(fraudshield_prediction_latency_seconds_bucket[5m]))
+          ) > 0.05
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "p99 prediction latency above 50 ms SLO"
+          description: "p99 latency is {{ $value | humanizeDuration }} (SLO: 50ms) for 2 minutes."
+
+      - alert: FraudRateSpike
+        expr: |
+          (
+            sum(increase(fraudshield_predictions_total{outcome="fraud"}[10m]))
+            /
+            clamp_min(sum(increase(fraudshield_predictions_total[10m])), 1)
+          ) > 0.05
+          and sum(increase(fraudshield_predictions_total[10m])) > 100
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Fraud alert rate above 5%"
+          description: >-
+            {{ $value | humanizePercentage }} of predictions in the last 10m were flagged as fraud.
+            Possible attack, data drift, or a bad model - check the drift report.
+
+      - alert: NoTraffic
+        expr: |
+          (sum(rate(fraudshield_predictions_total[10m])) or vector(0)) == 0
+          and on() (up{job="fraudshield-api"} == 1)
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "No predictions served for 10 minutes"
+          description: "The API is up but has scored no transactions - check the Kafka consumer."

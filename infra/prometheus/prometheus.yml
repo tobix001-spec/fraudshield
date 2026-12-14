@@ -1,0 +1,23 @@
+# FraudShield Prometheus config (mounted at /etc/prometheus/prometheus.yml by docker-compose).
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+  external_labels:
+    project: fraudshield
+
+rule_files:
+  - /etc/prometheus/alerts.yml
+
+scrape_configs:
+  - job_name: fraudshield-api
+    scrape_interval: 5s
+    scrape_timeout: 4s
+    metrics_path: /metrics
+    static_configs:
+      - targets: ["api:8000"]
+        labels:
+          service: fraudshield-api
+
+  - job_name: prometheus
+    static_configs:
+      - targets: ["localhost:9090"]
