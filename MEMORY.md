@@ -146,6 +146,8 @@ Session budget ran low on 2026-12-14. State at handoff:
 
 - 2026-12-14 FINAL: integration done (see reports/e2e/FINAL_RESULTS.md). All 13 nodes green; Locust 1 vs 3 replicas: 77 -> 218 rps, p99 470 -> 100 ms; Claude Haiku eval 50 cases: 96% acceptable action, 100% faithful, spend $0.1436 (total Claude spend ~$1.99). INCIDENT: the hourly Prefect retrain DID overwrite artifacts/model with a small compose-trained XGBoost (PR-AUC 0.775, 18k rows): compose MLflow has its own registry, so champion/challenger compared against the wrong baseline. Fixed by the Lead: restored the host-registry champion (LightGBM v2, PR-AUC 0.907) into artifacts/model + reloaded the API; retrain-worker container STOPPED (Retrain node shows grey). TODO next session: make the docker retrain compare against the champion in ./artifacts (or share one registry) before re-enabling it. The v2 champion is backed up at artifacts/model_v2_champion_backup (restore: copy it back to artifacts/model, then POST /admin/reload-model).
 
+- 2026-12-14 (session 2) — Lead: **docker retrain fixed & re-enabled** (8c10603): promotion baseline = best of registry champion AND served bundle re-scored on the challenger's window, plus an evidence gate (>= 100 test frauds to replace an existing model); verified in docker (tiny-data challenger refused, 11 frauds). RETRAIN_DATASET_KWARGS={n_users:5000,days:60}. README rewritten with final numbers. Remaining: PROJECT_SUMMARY.md refresh, optional Word chapters 1-12 rewrite, push to GitHub (user to provide repo).
+
 ## 9. Progress Log
 - 2026-12-14 — Lead: plan + AGENTS.md written. Starting Phase 1.
 - 2026-12-14 — Lead: Phase 1 done. Synthetic generator (3 fraud patterns, drift knobs), loaders
