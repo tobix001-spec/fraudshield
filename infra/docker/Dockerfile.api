@@ -52,6 +52,9 @@ ENV PATH="/opt/venv/bin:$PATH" \
     MLFLOW_CACHE_DIR=/tmp
 
 WORKDIR /app
+# Fraud-ops knowledge base for the copilot's policy retrieval (FRAUDSHIELD_KNOWLEDGE_DIR).
+COPY knowledge ./knowledge
+ENV FRAUDSHIELD_KNOWLEDGE_DIR=/app/knowledge
 RUN mkdir -p /app/artifacts /app/data && chown -R app:app /app
 USER app
 

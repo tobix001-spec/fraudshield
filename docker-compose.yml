@@ -130,7 +130,24 @@ services:
       FRAUDSHIELD_PREFECT_URL: http://prefect-server:4200
       # 1 process per container; scale with replicas (docker-compose.scale.yml / k8s HPA)
       UVICORN_WORKERS: ${UVICORN_WORKERS:-1}
+      # AI investigation copilot (/copilot). local = Ollama on the host (falls back to the
+      # offline report when it is unreachable); claude is opt-in and needs both the provider
+      # set to claude and the key (read from .env, never baked into the image).
+      FRAUDSHIELD_COPILOT_PROVIDER: ${FRAUDSHIELD_COPILOT_PROVIDER:-local}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      FRAUDSHIELD_OLLAMA_URL: ${FRAUDSHIELD_OLLAMA_DOCKER_URL:-http://host.docker.internal:11434}
+      FRAUDSHIELD_KNOWLEDGE_DIR: /app/knowledge
+      # Copilot jobs, analyst feedback and the Claude spend ledger live on the ./data mount,
+      # so the daily budget is shared with host-side runs (evals) and survives restarts.
+      FRAUDSHIELD_COPILOT_REPORTS_PATH: /app/data/copilot/reports.jsonl
+      FRAUDSHIELD_COPILOT_FEEDBACK_PATH: /app/data/copilot/feedback.jsonl
+      FRAUDSHIELD_COPILOT_SPEND_PATH: /app/data/copilot/spend.jsonl
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     volumes:
+      # Model handoff: the API serves ./artifacts/model (MODEL_SOURCE=local). The retrain-worker
+      # mounts the same directory read-write and replaces artifacts/model only when it promotes
+      # a new champion, then calls POST /admin/reload-model on every replica.
       - ./artifacts:/app/artifacts:ro
       - ./data:/app/data
     depends_on:
@@ -200,8 +217,11 @@ services:
   # Serves the `retrain_on_drift` Prefect flow on a schedule (hourly by default): drift check
   # (reference data vs the API's prediction log) -> retrain -> champion/challenger -> hot-reload
   # every API replica. Runs skip cleanly while data/raw/transactions.parquet (`make data`) or
-  # the prediction log is missing/too small. New models go to the MLflow registry and the
-  # `retrain-artifacts` volume, never to the host ./artifacts the API serves in local mode.
+  # the prediction log is missing/too small.
+  # Model handoff: every candidate is registered in the compose MLflow registry; when one is
+  # promoted (beats the champion), training also replaces ./artifacts/model (mounted read-write
+  # here, read-only in the API) and the flow hot-reloads the API, which serves that bundle.
+  # The host's mlflow.db is NOT shared with this stack (its artifact paths are host paths).
   retrain-worker:
     image: fraudshield-pipelines:local
     build:
@@ -224,7 +244,7 @@ services:
       FRAUDSHIELD_DATA_DIR: /app/data
     volumes:
       - ./data:/app/data:ro
-      - retrain-artifacts:/app/artifacts
+      - ./artifacts:/app/artifacts
     depends_on:
       prefect-server:
         condition: service_healthy
@@ -295,4 +315,3 @@ volumes:
   prometheus-data:
   grafana-data:
   prefect-data:
-  retrain-artifacts:

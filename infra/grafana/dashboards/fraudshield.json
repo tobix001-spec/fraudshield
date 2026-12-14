@@ -38,8 +38,8 @@
     {
       "id": 2,
       "type": "stat",
-      "title": "API status",
-      "description": "Prometheus scrape health of the scoring API.",
+      "title": "API replicas up",
+      "description": "Number of scoring-API replicas Prometheus can scrape (1 in the base stack, N with docker-compose.scale.yml). Red = none up.",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -77,15 +77,11 @@
                   "text": "DOWN",
                   "color": "red",
                   "index": 0
-                },
-                "1": {
-                  "text": "UP",
-                  "color": "green",
-                  "index": 1
                 }
               }
             }
-          ]
+          ],
+          "decimals": 0
         },
         "overrides": []
       },
@@ -111,7 +107,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "max(up{job=\"fraudshield-api\"})",
+          "expr": "sum(up{job=\"fraudshield-api\"})",
           "legendFormat": "__auto",
           "refId": "A",
           "range": true
