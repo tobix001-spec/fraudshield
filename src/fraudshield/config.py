@@ -40,7 +40,9 @@ class Settings(BaseSettings):
     fraud_recovery_rate: float = 1.0  # fraction of caught fraud amount that is saved
 
     # Monitoring
-    drift_share_threshold: float = 0.3  # retrain if > 30% of features drift
+    # Retrain if > 15% of features drift (~3 of 22). Many features are scale-free ratios/flags,
+    # so a 3x amount shift moves only ~4/22 features; 30% (old default) never triggered in e2e.
+    drift_share_threshold: float = 0.15
 
     random_seed: int = 42
 

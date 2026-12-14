@@ -3,7 +3,7 @@
 #   docker run -p 8000:8000 -v "$PWD/artifacts:/app/artifacts:ro" fraudshield-api
 
 # ---------------------------------------------------------------- builder
-FROM python:3.11-slim AS builder
+FROM python:3.13-slim AS builder
 
 ENV PIP_NO_CACHE_DIR=1 \
     PIP_DISABLE_PIP_VERSION_CHECK=1 \
@@ -14,10 +14,10 @@ ENV PATH="/opt/venv/bin:$PATH"
 WORKDIR /build
 
 # 1) Dependencies only (cached unless pyproject changes): install against a stub package.
-COPY pyproject.toml README.md ./
+COPY pyproject.toml README.md constraints.txt ./
 RUN mkdir -p src/fraudshield && touch src/fraudshield/__init__.py \
  && pip install --upgrade pip \
- && pip install ".[serving,ml]"
+ && pip install -c constraints.txt ".[serving,ml]"
 # xgboost pulls the multi-GPU NCCL wheel (~200 MB); CPU inference never loads it.
 RUN pip uninstall -y nvidia-nccl-cu12 || true
 
@@ -28,7 +28,7 @@ RUN pip install --no-deps --force-reinstall . \
  && find /opt/venv -type d \( -name "tests" -o -name "test" \) -path "*/site-packages/*" -prune -exec rm -rf {} +
 
 # ---------------------------------------------------------------- runtime
-FROM python:3.11-slim AS runtime
+FROM python:3.13-slim AS runtime
 
 # libgomp1: OpenMP runtime required by LightGBM / XGBoost.
 RUN apt-get update \

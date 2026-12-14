@@ -1,0 +1,12 @@
+# Exact versions of libraries that affect model serialisation / numerics.
+# The model is trained with these; images install with `pip install -c constraints.txt`
+# so serving unpickles with the SAME versions (avoids train/serve library skew).
+# Regenerate after upgrading the training env:
+#   .venv\Scripts\python.exe -m pip freeze | Select-String "^(xgboost|scikit-learn|lightgbm|numpy|pandas|scipy|joblib)=="
+joblib==1.6.0
+lightgbm==4.7.0
+numpy==2.5.5
+pandas==2.3.3
+scikit-learn==1.10.0
+scipy==1.18.1
+xgboost==3.4.1

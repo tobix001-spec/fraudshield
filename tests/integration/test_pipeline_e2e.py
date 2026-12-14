@@ -388,15 +388,6 @@ def test_06_drift_detection(ctx: dict[str, Any]) -> None:
     assert drift.prediction_psi > 10 * no_drift.prediction_psi
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason=(
-        "KNOWN ISSUE (MLOps, monitoring/drift.py run_drift_check): amount_shift=3 + "
-        "fraud_rate_multiplier=5 drifts only 4/22 features (share 0.18 < 0.30) and moves "
-        "prediction PSI to ~0.13 (< 0.25) when the reference has a ~5% fraud rate, so "
-        "should_retrain stays False. Remove this xfail once the decision rule is recalibrated."
-    ),
-)
 def test_06b_drift_decision_triggers_retrain(ctx: dict[str, Any]) -> None:
     assert ctx["drift_result"].should_retrain is True
 
