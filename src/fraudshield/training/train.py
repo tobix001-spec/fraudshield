@@ -40,7 +40,7 @@ from fraudshield.training.evaluate import (
     plot_shap_summary,
 )
 from fraudshield.training.registry import get_champion_info, register_and_maybe_promote
-from fraudshield.training.tune import lgbm_base_params, tune_lightgbm
+from fraudshield.training.tune import lgbm_base_params, neg_pos_ratio, tune_lightgbm
 
 logger = logging.getLogger(__name__)
 
@@ -146,7 +146,9 @@ def build_candidates(y_train: pd.Series, seed: int = 42) -> dict[str, Any]:
             learning_rate=0.05,
             subsample=0.8,
             colsample_bytree=0.8,
-            scale_pos_weight=base["scale_pos_weight"],
+            # Full neg/pos weight is stable here: XGBoost's defaults reg_lambda=1 and
+            # min_child_weight=1 bound the leaf values (unlike LightGBM's, see tune.py).
+            scale_pos_weight=neg_pos_ratio(y_train),
             eval_metric="aucpr",
             tree_method="hist",
             n_jobs=-1,
