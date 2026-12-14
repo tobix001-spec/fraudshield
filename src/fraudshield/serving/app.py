@@ -26,7 +26,7 @@ from typing import Annotated, Any
 
 import pandas as pd
 from fastapi import Body, FastAPI, Header, HTTPException, Request, Response, status
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, RedirectResponse
 
 from fraudshield.config import Settings, get_settings
 from fraudshield.features import (
@@ -307,6 +307,15 @@ def create_app(
         return {"status": "reloaded", "previous_version": previous, **svc.model.info()}
 
     app.include_router(live_router)  # /live: Pipeline Control Room dashboard
+
+    @app.get("/", include_in_schema=False)
+    def root() -> RedirectResponse:
+        return RedirectResponse(url="/live/")
+
+    @app.get("/favicon.ico", include_in_schema=False)
+    def favicon() -> Response:
+        return Response(status_code=status.HTTP_204_NO_CONTENT)
+
     return app
 
 

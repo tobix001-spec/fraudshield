@@ -240,9 +240,19 @@ def test_simulate_start_records_scoreboard_stop(client: TestClient, settings: Se
     assert len(logged) == stopped["sent"]
     assert all(json.loads(line)["transaction_id"].startswith("sim-") for line in logged)
 
-    drift = client.get("/live/drift?n=50").json()
+    # Window size derived from what was actually scored, so the test doesn't depend on CPU speed.
+    n = stopped["sent"] // 2
+    assert n >= 10, f"simulator scored too few txns: {stopped['sent']}"
+    # The log-tailing hub ingests asynchronously; wait until it has caught up with the file.
+    drift = _wait_for(
+        lambda: (
+            d
+            if (d := client.get(f"/live/drift?n={n}").json())["total_seen"] >= stopped["sent"]
+            else None
+        )
+    )
     assert drift["status"] in {"stable", "drift"}
-    assert drift["n_reference"] == drift["n_current"] == 50
+    assert drift["n_reference"] == drift["n_current"] == n
     assert isinstance(drift["should_retrain"], bool)
 
 
@@ -271,3 +281,14 @@ def test_histogram_quantile_matches_prometheus_semantics():
     assert histogram_quantile(0.25, buckets) == pytest.approx(0.0055)
     assert histogram_quantile(0.99, buckets) == pytest.approx(0.0982)
     assert histogram_quantile(0.5, [(0.1, 0.0), (float("inf"), 0.0)]) is None
+
+
+def test_root_redirects_to_dashboard(tmp_path):
+    from fastapi.testclient import TestClient
+
+    from fraudshield.serving.app import create_app
+
+    client = TestClient(create_app())
+    r = client.get("/", follow_redirects=False)
+    assert r.status_code in (302, 307) and r.headers["location"] == "/live/"
+    assert client.get("/favicon.ico").status_code == 204
