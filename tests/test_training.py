@@ -22,6 +22,7 @@ from fraudshield.model_artifact import load_bundle, load_bundle_from_mlflow  # n
 from fraudshield.training.evaluate import best_business_threshold, evaluate  # noqa: E402
 from fraudshield.training.registry import (  # noqa: E402
     get_champion_info,
+    logged_model_id,
     register_and_maybe_promote,
     should_promote,
 )
@@ -194,6 +195,45 @@ def test_champion_challenger_refuses_worse_model(trained):
     new = get_champion_info(client, s.registered_model_name)
     assert new["version"] == out["model_version"] == "3"
     assert new["pr_auc"] == pytest.approx(champ_pr - 0.001, abs=1e-6)
+
+
+def test_registration_passes_logged_model_id_for_remote_servers():
+    """A remote MLflow server rejects a `models:/m-...` source without model_id (compose bug)."""
+    assert logged_model_id("models:/m-5391a665") == "m-5391a665"
+    assert logged_model_id("runs:/abc/model") is None
+    assert logged_model_id("models:/fraudshield-classifier/3") is None
+    assert logged_model_id(None) is None
+
+    calls: list[dict] = []
+
+    class FakeClient:
+        def get_registered_model(self, name):  # noqa: ANN001, ANN202
+            return object()
+
+        def get_model_version_by_alias(self, name, alias):  # noqa: ANN001, ANN202
+            from mlflow.exceptions import MlflowException
+
+            raise MlflowException("no alias")
+
+        def create_model_version(self, **kwargs):  # noqa: ANN003, ANN202
+            calls.append(kwargs)
+            return type("MV", (), {"version": "1"})()
+
+        def set_registered_model_alias(self, *args):  # noqa: ANN002, ANN202
+            pass
+
+        def set_model_version_tag(self, *args):  # noqa: ANN002, ANN202
+            pass
+
+    out = register_and_maybe_promote(
+        "run1",
+        {"pr_auc": 0.5},
+        FakeClient(),
+        "m",
+        model_uri="models:/m-abc",  # type: ignore[arg-type]
+    )
+    assert out["promoted"] is True
+    assert calls[0]["model_id"] == "m-abc" and calls[0]["source"] == "models:/m-abc"
 
 
 def test_should_promote_rule():

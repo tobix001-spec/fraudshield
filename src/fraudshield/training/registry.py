@@ -67,6 +67,13 @@ def should_promote(
     return new_pr_auc >= champion_pr_auc - tolerance
 
 
+def logged_model_id(model_uri: str | None) -> str | None:
+    """`models:/m-abc` (an MLflow 3 LoggedModel URI) -> `m-abc`; other URIs -> None."""
+    if model_uri and model_uri.startswith("models:/m-") and "/" not in model_uri[len("models:/") :]:
+        return model_uri[len("models:/") :]
+    return None
+
+
 def register_and_maybe_promote(
     run_id: str,
     metrics: dict[str, float],
@@ -105,11 +112,15 @@ def register_and_maybe_promote(
     for key in ("roc_auc", "recall_at_fpr_1pct", "money_saved", "threshold"):
         if key in metrics:
             tags[key] = f"{float(metrics[key]):.6f}"
+    source = model_uri or f"runs:/{run_id}/model"
     mv = client.create_model_version(
         name=model_name,
-        source=model_uri or f"runs:/{run_id}/model",
+        source=source,
         run_id=run_id,
         tags=tags,
+        # A remote tracking server (docker compose) rejects a `models:/m-...` source unless the
+        # logged model's id is passed too; a local sqlite store accepts either.
+        model_id=logged_model_id(source),
     )
     version = str(mv.version)
     if before_promote is not None:
