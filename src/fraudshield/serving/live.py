@@ -125,6 +125,11 @@ FEATURE_LABELS: dict[str, str] = {
     "user_n_devices": "Devices on the account",
     "is_foreign": "Abroad (country is not home)",
     "is_new_country": "First txn from this country",
+    "amount_log_zscore": "Amount vs user's usual (z-score)",
+    "amount_to_max_ratio": "Amount vs user's largest",
+    "merchant_txn_share": "User's share at this merchant",
+    "txn_type_share": "User's share of this txn type",
+    "merchant_global_share": "Merchant popularity",
 }
 TXN_TYPE_FEATURES = [f for f in FEATURE_NAMES if f.startswith("type_")]
 
