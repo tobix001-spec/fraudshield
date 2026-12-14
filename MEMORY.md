@@ -106,7 +106,12 @@ Venv: `.venv\Scripts\python.exe` (Windows). All extras pre-installed. Run tests:
 | 7 | ~~USER CHECKPOINT~~ → user approved; synthetic dataset chosen as default | User | ✅ |
 | 9b | Live "Pipeline Control Room" HTML dashboard (`/live/`) | Live Dashboard Agent | ✅ done |
 | 10 | Project report: PROJECT_SUMMARY.md + Word document | Documentation Agent | ✅ done |
-| 11 | Dashboard v2 UI/UX redesign (plan §7) | UI/UX Agent | ⏳ |
+| 11 | Dashboard v2 UI/UX redesign (plan §7) | UI/UX Agent | ✅ done |
+| 12A | AI Investigation Copilot (LLM agent + RAG + evals; offline fallback) | Copilot Agent | ✅ done |
+| 12B | Platform hardening (Redis lock, scaling, Prefect in compose) | Platform Hardening Agent | ✅ done |
+| 12D | ML quality (LightGBM collapse, mypy, stealth-fraud features, retrain) | ML Quality Agent (worktree) | ✅ merged; v2 champion promoted |
+| 12E | Final integration: copilot in UI, ALL nodes green in docker, load test | Integration Agent | after A–D |
+| 12F | Final docs + Word refresh | Documentation Agent | after E |
 | 8 | Train, evaluate, record real metrics | ML Agent + User | ✅ done |
 | 9 | End-to-end run, load test, screenshots, README + resume bullets | Lead | ⏳ |
 
@@ -122,6 +127,22 @@ Venv: `.venv\Scripts\python.exe` (Windows). All extras pre-installed. Run tests:
 - [ ] Dataset: synthetic only, PaySim (Kaggle, 6.3M rows), or IEEE-CIS (Kaggle, 590K rows)?
 - [ ] Deploy target for live demo: Render / HF Spaces / AWS free tier / local only?
 - [ ] GitHub repo name & whether to push.
+
+## 8b. ▶ RESUME HERE (handoff for a new session)
+Session budget ran low on 2026-12-14. State at handoff:
+- DONE & committed: everything in phases 0–12D; the v2 champion (LightGBM, 27 feats) is in artifacts/ + mlflow.db;
+  dashboard v2 + copilot in the case drawer; compose wiring; the docker base stack is RUNNING (api :8000/live/,
+  grafana :3000, prefect :4200, mlflow :5000); a local dashboard server may still run on :8030 (background).
+- Final Integration Agent was told to wrap up: screenshots, 1 Locust run, pytest, and
+  reports/e2e/FINAL_RESULTS.md. Check `git log` + that file to see what landed.
+- REMAINING (do in a new session, cheapest first):
+  1. Docs refresh (README, PROJECT_SUMMARY.md, Word report docs/FraudShield_Project_Report.docx):
+     new champion numbers (PR-AUC 0.907, recall@1%FPR 0.940), ML-quality story (LightGBM collapse root
+     cause, stealth analysis), Platform hardening, AI copilot + evals (offline/local/claude table + $),
+     dashboard v2 screenshots, FINAL_RESULTS numbers. Use prompt.md §8 as the brief.
+  2. Optional (skipped for budget): Docker end-to-end retrain test, Locust 1-vs-3 replicas, local-LLM judge.
+- Anthropic budget: $1.85 spent before guards + the integration eval spend (see data/copilot/spend.jsonl);
+  user cap is $5 total after the top-up.
 
 ## 9. Progress Log
 - 2026-12-14 — Lead: plan + AGENTS.md written. Starting Phase 1.
@@ -202,6 +223,71 @@ Venv: `.venv\Scripts\python.exe` (Windows). All extras pre-installed. Run tests:
 - 2026-12-14 — Lead: GET / now redirects to /live/ (user hit 404 on root); deflaked simulator
   drift test (hub tails log asynchronously). User asked for a better dashboard UI/UX → v2
   redesign plan in docs/LIVE_DASHBOARD_PLAN.md §7; UI/UX Agent (role 10) launched.
+- 2026-12-14 — User: "I want everything perfect with the pipeline and all" + an AI/LLM layer.
+  Final phase planned in docs/FINAL_PHASE_PLAN.md (workstreams A–F). No ANTHROPIC_API_KEY on the
+  machine → copilot has an offline (no-LLM) provider; Claude mode turns on when the key is in .env.
+  Launched Copilot Agent (A) + Platform Hardening Agent (B) in parallel with the UI/UX Agent.
+- 2026-12-14 — User added ANTHROPIC_API_KEY to .env (gitignored, verified). Copilot Agent told to
+  load it from .env (never log it) and run the golden-set eval with the real Claude provider too.
+  TODO for final integration: pass `ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}` to the compose api service.
+- 2026-12-14 — UI/UX: dashboard v2 committed (2c5a7fe). 1080p one-screen layout, KPI hero strip
+  with sparklines, folded idle services, alert-first feed with SHAP chips, case drawer with a
+  TreeSHAP waterfall, **attack launcher** (`POST /live/simulate {action:"inject", pattern}`),
+  guided first run, WCAG AA, 5 screenshot self-critique rounds. Demo shows stealth 0/4 caught.
+- 2026-12-14 — ML Quality Agent launched in an ISOLATED GIT WORKTREE (feature-set changes would
+  break the running copilot evals/served model). The Lead merges its branch + retrains/promotes
+  during final integration.
+- 2026-12-14 — Platform Hardening (05abfe1): Redis per-user lock (SET NX PX token, fenced
+  WATCH/MULTI writes, compare-and-delete release; StateLockTimeout → 503 + Retry-After), 9
+  contention tests. Scaling = 1 uvicorn process per container × replicas (prometheus_client
+  multiprocess mode avoided); `docker-compose.scale.yml` runs 3 api replicas behind nginx
+  (/live/ pinned to one replica). prefect-server (:4200) + retrain-worker (Dockerfile.pipelines,
+  hourly retrain_on_drift; skips if < 200 log rows or no reference). Fixed: API image lacked
+  httpx (live.py) → installs .[serving,ml,ai]; worker image lacked constraints.txt.
+  **Final-integration TODOs:** (a) compose api `ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}`;
+  (b) copy `knowledge/` into the API image for the copilot; (c) retrained models only land in
+  MLflow → run the api with FRAUDSHIELD_MODEL_SOURCE=mlflow (or sync artifacts) so a reload
+  serves the new champion; (d) Grafana queries need sum() across replicas; (e) create
+  data/raw/transactions.parquet (drift reference) so the retrain flow has a reference;
+  (f) the merged ML-quality feature set means the docker model must be retrained before bring-up.
+- 2026-12-14 — ML Quality (branch `worktree-agent-a25395efa4fa4e69d`, 5 commits, merge-tree clean):
+  **LightGBM collapse root cause:** leaf = −G/(H+λ) with LightGBM defaults λ=0, min_child_weight=1e-3
+  plus scale_pos_weight≈725 → negative-class hessians ≈ 0 → leaves ~4e6 → saturated 0/1 scores.
+  Fix: reg_lambda=1, min_child_weight=1, class weight sqrt(neg/pos) → untuned PR-AUC 0.0068 → 0.890
+  (+ regression test). **mypy src: 0 issues** (was 27; pydantic plugin; CI mypy now blocking).
+  New parity-safe features (22 → 27): amount_log_zscore (Welford), amount_to_max_ratio,
+  merchant_txn_share, txn_type_share, merchant_global_share (global counters).
+  Fair A/B (same data/split/trials; tuned LightGBM won both): PR-AUC 0.905 → 0.907 (bootstrap CI
+  −0.011..+0.017, NOT significant), recall@1%FPR 0.925 → 0.940, card-testing recall 0.899 → 0.942,
+  ATO 0.944 → 0.963, **stealth 0/11 in both** (3.0% → 3.8% on a 471-case stealth set).
+  Stealth analysis: ~2,943 legit look-alikes per 7 stealth txns in its profile; a dedicated model
+  hits ~4% precision @10% recall vs a ~4.3% break-even → **not profitably detectable with
+  per-transaction features**: an honest, documented limitation (next: graph/sequence features).
+  Decision (Lead): merge all after the Copilot Agent finishes (the feature change invalidates the
+  current champion), then retrain → promote v2 LightGBM. Add FEATURE_LABELS for the 5 new
+  features in live.py. Warm Redis merchant counters by replay after deploy.
+- 2026-12-14 — User: minimise Anthropic credit use → copilot defaults to local Ollama, Claude
+  only on explicit opt-in, ≤ 15-case Haiku-class eval, $0.50 caps, budget guard.
+- 2026-12-14 — Copilot (84da619): /copilot/* router (async jobs, feedback, status), 5 tools,
+  BM25 RAG over knowledge/, guardrail (evidence must match tool output), providers
+  local(default, qwen3:8b) → offline, claude opt-in only (Haiku-class, max_tokens 1024, ≤ 6 req,
+  cache, $0.50/day guard). Eval on 50 cases: offline 68%/88% exact/acceptable action agreement,
+  local 68%/82% (18% fell back, p50 23 s), claude 80%/90% on 20 cases (p50 18 s); faithfulness
+  100% for all. **Claude spend: $1.85 total**, ALL before the spend guards (eval on Opus-class
+  $1.53 + Sonnet judge $0.16 + smoke test $0.16) because the Lead's first brief said "most
+  capable model"; the run stopped at "credit balance is too low". No further Claude calls.
+- 2026-12-14 — Lead: merged ML quality (372383c); lint/format/mypy (46 files)/full suite green.
+  FEATURE_LABELS for the 5 new features. Retraining the 27-feature champion (same data/settings)
+  → reports/training_run_v2.log.
+- 2026-12-14 — Lead: **NEW CHAMPION v2 = tuned LightGBM, 27 features** (auto-promoted; old
+  champion couldn't be re-scored on the new feature set → compared via its pr_auc tag).
+  Test (same synthetic window): PR-AUC **0.907** (v1 0.885), recall@1%FPR **0.940** (v1 0.918),
+  precision/recall 0.873/0.873, $19,779 saved, 95.0% fraud $ caught, threshold 0.0756.
+  Final Integration Agent (12E) launched: copilot UI, compose wiring, all-green bring-up,
+  Claude 50-case Haiku eval (≤ $1), Locust 1 vs 3 replicas; leaves the base stack running.
+- 2026-12-14 — User topped up Anthropic credits: Claude use allowed, **hard cap $5 total** from now
+  (tracked in data/copilot/spend.jsonl). Plan: full 50-case Claude eval on Haiku (~$0.15 est.)
+  during final integration; estimate before every run.
 - 2026-12-14 — Lead: prompt.md written (best prompt per agent role, incl. lessons learned).
 - 2026-12-14 — User requested an Integration Test Agent (role 7) for full-pipeline + git testing;
   launches after ML, Platform, MLOps agents finish.
