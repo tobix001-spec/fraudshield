@@ -102,10 +102,11 @@ Venv: `.venv\Scripts\python.exe` (Windows). All extras pre-installed. Run tests:
 | 4 | Streaming (Kafka producer/consumer) + docker-compose stack | Platform Agent | ✅ done |
 | 5 | Monitoring (Evidently, Prometheus, Grafana) + Prefect retrain flow | MLOps Agent | ✅ done |
 | 6 | CI/CD, tests, k8s, load test | QA/DevOps Agent | ✅ done |
-| 6b | End-to-end pipeline test (tiny data) + git repo + Docker stack test | Integration Test Agent | ⏳ |
+| 6b | End-to-end pipeline test (tiny data) + git repo + Docker stack test | Integration Test Agent | ✅ done |
 | 7 | ~~USER CHECKPOINT~~ → user approved; synthetic dataset chosen as default | User | ✅ |
+| 9b | Live "Pipeline Control Room" HTML dashboard (`/live/`) | Live Dashboard Agent | ⏳ |
 | 10 | Project report: PROJECT_SUMMARY.md + Word document | Documentation Agent | ⏳ |
-| 8 | Train, evaluate, record real metrics | ML Agent + User | ⏳ |
+| 8 | Train, evaluate, record real metrics | ML Agent + User | ✅ done |
 | 9 | End-to-end run, load test, screenshots, README + resume bullets | Lead | ⏳ |
 
 ## 7. Rules for All Agents
@@ -159,6 +160,30 @@ Venv: `.venv\Scripts\python.exe` (Windows). All extras pre-installed. Run tests:
   **User approved Docker stack + real training and asked for fully autonomous completion.**
   Real training started (synthetic, 5000 users × 60 days, 30 Optuna trials) → reports/training_run.log.
   Integration Test Agent launched (git + lint + tiny e2e + docker stack + Locust).
+- 2026-12-14 — Lead: **REAL TRAINING DONE** (synthetic, 5000 users × 60 days, 30 Optuna trials).
+  Winner: **XGBoost**, registered `fraudshield-classifier` v1 → @champion (run e45668bd…).
+  Held-out *future* test window (91,030 txns, 0.15% fraud, 134 fraud cases):
+  PR-AUC **0.885** vs LR baseline 0.670 (**+32%**), ROC-AUC 0.996, recall@1%FPR **0.918**,
+  precision 0.881 / recall 0.828 at $-optimal threshold 0.384, **95.8% of fraud $ caught**,
+  net **$19,941 saved** on the test window, alert rate 0.14% (126 alerts, 15 false positives).
+  Caveat: only 134 positive test cases → metrics have wide CIs; data is synthetic.
+- 2026-12-14 — Integration Test: ALL 5 STAGES PASS. Git on `main` (10 commits, no secrets/data).
+  Unit 67 passed / 2 skipped, 83% coverage. Tiny e2e (35 s): train → promote → serve → stream →
+  drift → retrain v2 → hot reload → MLflow-mode serving; online/offline feature parity 100%
+  (600 txns × 22 feats). Docker: 8 services healthy with real XGBoost v1; 2000 Kafka events,
+  lag 0, 13 alerts on `fraud-alerts`, Prometheus + Grafana OK. Locust 60 s / 50 users, 0 failures:
+  /predict p50 120 ms / p99 310 ms @ 149 rps; aggregate 164.5 rps (~900 txns/s incl. batch);
+  in-API per-txn latency under load p50 25 ms / p99 93 ms; unloaded /predict p50 3.4 / p99 5.3 ms.
+  (Windows note: use 127.0.0.1, not localhost, for Locust.) Report: reports/e2e/INTEGRATION_REPORT.md
+- 2026-12-14 — Lead fixes from integration: (1) drift_share_threshold 0.30 → 0.15 (retrain never
+  triggered; e2e xfail removed, now passes); (2) train/serve LIBRARY skew (image had xgboost 3.2 /
+  sklearn 1.9 on py3.11 vs 3.4.1 / 1.10 in training) → images moved to python:3.13-slim +
+  `constraints.txt` pins model-critical libs; CI matrix adds 3.13.
+  Open (low): single uvicorn worker limits throughput (per-user lock is per-process; multi-worker
+  needs Redis-side locking); 23 mypy errors in training/; test_training artifacts check is
+  racy with a concurrent real training run.
+- 2026-12-14 — User asked for a live real-time pipeline visualisation → plan in
+  docs/LIVE_DASHBOARD_PLAN.md, Live Dashboard Agent (role 9) launched.
 - 2026-12-14 — Lead: prompt.md written (best prompt per agent role, incl. lessons learned).
 - 2026-12-14 — User requested an Integration Test Agent (role 7) for full-pipeline + git testing;
   launches after ML, Platform, MLOps agents finish.

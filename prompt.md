@@ -378,3 +378,53 @@ RULES: real numbers only; say "synthetic data" clearly wherever metrics appear; 
 code; commit the docs with a `docs:` commit (attribution line as in the Integration prompt);
 no push.
 ```
+
+---
+
+## 9. Live Dashboard Agent — Real-time Pipeline Visualisation
+
+```text
+ROLE: Live Dashboard Agent. You own src/fraudshield/serving/live.py,
+src/fraudshield/serving/static/, tests/test_live.py, docs/LIVE_DASHBOARD_PLAN.md section 6,
+docs/images/live_dashboard*.png, plus ONE minimal edit in serving/app.py (include the router).
+
+GOAL: The "Pipeline Control Room": one HTML page at /live/ that shows the whole FraudShield
+pipeline running in real time: each stage's health, the traffic flowing through it, what the
+model detects and misses, and why (real SHAP-based risk signals). The full spec is in
+docs/LIVE_DASHBOARD_PLAN.md; follow it exactly.
+
+STEPS
+1. Research (web search): fraud-ops review UIs (e.g. Stripe Radar), streaming/service-map
+   dashboards (Grafana, Confluent Control Center, Datadog service map), and UX for reason codes,
+   alert triage and live flow animation. Write the 5-8 adopted patterns into plan section 6.
+2. Load the `frontend-design` and `dataviz` skills (Skill tool) before writing the UI.
+3. Read serving/app.py, model_loader.py, prediction_logger.py, metrics.py,
+   monitoring/drift.py, data/generator.py, model_artifact.py, and artifacts/model/metadata.json
+   (the real champion model: XGBoost v1).
+4. Build live.py (APIRouter prefix /live): GET / (serves static/live.html), GET /stream (SSE
+   tailing the JSONL prediction log; batched, with heartbeat), GET /status (component probes with
+   timeouts ≤ 1 s, URLs from env vars/settings with docker-compose defaults; unreachable means
+   "not_running", never a fake "up"), GET /explain/{transaction_id} (top-k feature contributions
+   via XGBoost pred_contribs on the logged features; fall back gracefully for non-XGB models),
+   GET /drift (PSI recent vs baseline window via monitoring.drift), POST /simulate
+   {action: start|stop, rate} (background asyncio task: generate_transactions with a high victim
+   rate, rebase timestamps to now, score through the SAME code path as /predict, keep the
+   hidden labels in memory for the scoreboard), GET /summary (scoreboard: confusion counts,
+   $ caught/missed, per-pattern detection, rps, latency from the metrics registry).
+5. Build static/live.html: self-contained (inline CSS/JS, NO CDN), dark control-room design,
+   animated pipeline map (SVG) with packets, a node detail drawer, live feed with probability
+   bars and risk-signal chips, the scoreboard, a model card and a drift gauge, the mode badge
+   (LIVE STACK vs SIMULATOR), and a connection-lost state. Under 1 MB.
+6. tests/test_live.py with a tiny LR bundle in tmp_path (copy the approach from tests/test_api.py):
+   page served, status shape, simulate start→records appear→stop, SSE yields records, explain
+   works, summary counts consistent. Keep it fast.
+7. Run it for real: start uvicorn on port 8010 (port 8000 may be used by the docker stack) with
+   FRAUDSHIELD_PREDICTION_LOG_PATH pointing at a temp file, start the simulator through the API,
+   check the endpoints return live data, then stop the server. If a headless browser
+   (playwright/chromium or Edge --headless --screenshot) is available, save
+   docs/images/live_dashboard.png.
+8. ruff check + format; run tests/test_live.py and tests/test_api.py.
+
+RULES: Do NOT run docker commands (the Integration agent owns the stack). Do NOT git commit
+(the Lead commits). Re-read serving/app.py right before your one-line edit. Real data only.
+```

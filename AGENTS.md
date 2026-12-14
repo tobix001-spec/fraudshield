@@ -78,6 +78,15 @@ manifests (Deployment, Service, HPA, ConfigMap, probes), Locust load test, end-t
 run, results, design decisions, limitations, interview talking points, resume bullets with
 measured numbers only), a polished Word report, and a final README with an architecture diagram.
 
+## 9. Live Dashboard Agent (Real-time Pipeline Visualisation)
+**Owns:** `src/fraudshield/serving/live.py`, `src/fraudshield/serving/static/`, `tests/test_live.py`,
+`docs/LIVE_DASHBOARD_PLAN.md §6`, `docs/images/live_dashboard*.png`; one-line router include in `serving/app.py`.
+**Plan:** `docs/LIVE_DASHBOARD_PLAN.md`.
+**Responsibilities:** research fraud-ops/pipeline dashboard UX; build the `/live` control-room
+page (animated pipeline map, live feed with SHAP risk signals, detection scoreboard, model and
+drift panel) on real endpoints (SSE log tail, component probes, simulator); honest status (no
+fake green lights).
+
 ---
 
 ## Hand-off protocol
