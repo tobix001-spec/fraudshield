@@ -89,7 +89,8 @@ def tune_lightgbm(
             ),
         }
         model = lgb.LGBMClassifier(**params).fit(X_train, y_train)
-        return float(average_precision_score(y_val, model.predict_proba(X_val)[:, 1]))
+        proba = np.asarray(model.predict_proba(X_val))  # stubs type it as ndarray | list
+        return float(average_precision_score(y_val, proba[:, 1]))
 
     study = optuna.create_study(direction="maximize", sampler=optuna.samplers.TPESampler(seed=seed))
     study.optimize(objective, n_trials=n_trials, timeout=timeout, show_progress_bar=False)

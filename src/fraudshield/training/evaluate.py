@@ -12,7 +12,7 @@ from __future__ import annotations
 import logging
 import warnings
 from pathlib import Path
-from typing import Any
+from typing import Any, TypeAlias
 
 import matplotlib
 
@@ -31,7 +31,7 @@ from sklearn.metrics import (  # noqa: E402
 
 logger = logging.getLogger(__name__)
 
-ArrayLike = np.ndarray | pd.Series | list[float]
+ArrayLike: TypeAlias = np.ndarray | pd.Series | list[float] | list[int]
 
 
 def business_value_curve(

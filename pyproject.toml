@@ -71,3 +71,5 @@ select = ["E", "F", "I", "B", "UP", "SIM"]
 [tool.mypy]
 python_version = "3.11"
 ignore_missing_imports = true
+# Understands pydantic models (e.g. positional defaults in Field(20.0, ...)).
+plugins = ["pydantic.mypy"]
