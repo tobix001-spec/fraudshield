@@ -1,0 +1,164 @@
+# FraudShield — Project Memory & Plan
+
+> Single source of truth for plan, decisions, and progress. Every agent reads this first
+> and appends to the **Progress Log** when it finishes work.
+
+## 1. Goal
+Production-grade, real-time **credit-card / payment fraud detection system** with a complete
+MLOps lifecycle, built as a resume portfolio project for ML Engineer roles.
+
+**Headline story:** "Streaming transactions → shared online/offline features → gradient-boosted
+model tracked in MLflow → low-latency FastAPI scoring → drift monitoring → automated retraining,
+all containerised with CI/CD."
+
+## 2. Success Metrics (what goes on the resume)
+| Category | Metric | Target |
+|---|---|---|
+| Model | PR-AUC (primary, imbalanced data) | beat logistic-regression baseline by ≥ 20% |
+| Model | Recall @ 1% false-positive rate | report value |
+| Business | Net $ saved = fraud $ caught − (FP count × review cost) | report value |
+| Serving | p99 latency (single prediction, incl. features) | < 50 ms |
+| Serving | Throughput (Locust load test) | report req/s |
+| Quality | Train/serve feature parity test | 100% match |
+| Ops | Drift → retrain → promote, end to end | automated, < 30 min |
+
+## 3. Architecture
+```
+ ┌──────────────┐   ┌─────────┐   ┌──────────────────┐   ┌──────────────────┐
+ │ Txn simulator│──▶│  Kafka  │──▶│ Stream consumer  │──▶│ FastAPI scorer   │
+ │ (producer)   │   │ topic:  │   │ (calls /predict, │   │ - Redis online   │
+ └──────────────┘   │ txns    │   │  writes results) │   │   feature state  │
+                    └─────────┘   └──────────────────┘   │ - model from     │
+                                                          │   MLflow registry│
+ ┌─────────────────────────── offline ───────────────┐   │ - /metrics       │
+ │ raw data → validate → features (same code as      │   └────────┬─────────┘
+ │ online) → train LGBM/XGB + Optuna → evaluate →    │            │
+ │ register in MLflow → promote if beats champion    │   Prometheus + Grafana
+ └───────────────────────────────────────────────────┘   Evidently drift reports
+                 ▲                                                │
+                 └──────── Prefect retrain flow ◀── drift detected┘
+```
+
+## 4. Key Design Decisions
+1. **One feature implementation for offline and online** (`src/fraudshield/features/`).
+   `FeatureComputer` + a pluggable `StateStore` (in-memory for training, Redis for serving).
+   This eliminates train/serve skew; enforced by a parity test.
+2. **Data**: pluggable loaders. Default = built-in synthetic generator with realistic
+   fraud patterns (account takeover bursts, card testing, geo/device anomalies) so the whole
+   pipeline runs offline with zero downloads. Optional real dataset (PaySim / IEEE-CIS via Kaggle)
+   — **decision pending with user before training**.
+3. **Model**: LightGBM (primary) vs XGBoost vs Logistic Regression baseline; Optuna tuning;
+   threshold chosen to maximise business value (cost-sensitive), not 0.5.
+4. **Time-based split** (train on past, validate/test on future) — never random split.
+5. **Tracking/registry**: MLflow (local file store by default, server in docker-compose).
+   Champion/challenger: new model promoted only if PR-AUC ≥ champion on same test window.
+6. **Serving**: FastAPI + pydantic v2, model loaded once at startup, Prometheus metrics.
+7. **Orchestration**: Prefect (lighter than Airflow, pure Python).
+8. **Monitoring**: Evidently for data/prediction drift; Prometheus + Grafana for system metrics.
+9. **Infra**: Docker Compose for local stack; Kubernetes manifests for deploy story;
+   GitHub Actions for CI (lint, type check, tests, docker build).
+10. Python 3.11 in Docker images (widest library compatibility); local dev on 3.11–3.13.
+
+## 5. Repository Layout
+```
+src/fraudshield/
+  config.py              # settings (pydantic-settings, env vars)
+  schemas.py             # Transaction / Prediction pydantic models  (SHARED CONTRACT)
+  data/                  # generator.py, loaders.py, validation.py
+  features/              # state.py (StateStore), compute.py (FeatureComputer), offline.py
+  training/              # train.py, evaluate.py, tune.py, registry.py
+  serving/               # app.py, model_loader.py, metrics.py
+  streaming/             # producer.py, consumer.py
+  monitoring/            # drift.py
+pipelines/               # Prefect flows: training_flow.py, retrain_on_drift.py
+infra/                   # docker/, prometheus/, grafana/, k8s/
+tests/                   # unit + parity + API tests
+loadtest/                # locustfile.py
+.github/workflows/ci.yml
+```
+
+## 5b. Integration Contracts (agents must follow exactly)
+| Contract | Producer → Consumer | Definition |
+|---|---|---|
+| Transaction / PredictionResponse / PredictionLogRecord | all | `src/fraudshield/schemas.py` |
+| Features | Lead → all | `FeatureComputer.compute_and_update(txn, store)`, `FEATURE_NAMES`, `build_offline_features(df)` |
+| Model bundle | ML → Serving | `src/fraudshield/model_artifact.py`: `save_bundle`, `load_bundle`, `load_bundle_from_mlflow`; dir = `model.joblib` + `metadata.json`; logged to MLflow run under `bundle/`; registry alias `champion` |
+| Training entrypoint | ML → MLOps | `fraudshield.training.train.run_training_pipeline(dataset="synthetic", data_path=None, n_trials=0, promote=True, **dataset_kwargs) -> dict{run_id, model_version, metrics, promoted}` |
+| Prediction log | Serving → MLOps | JSONL at `settings.prediction_log_path`, one `PredictionLogRecord` per line |
+| Prometheus metrics | Serving → MLOps (Grafana) | `fraudshield_predictions_total{outcome="fraud"\|"legit"}` counter, `fraudshield_prediction_latency_seconds` histogram, `fraudshield_fraud_probability` histogram, `fraudshield_model_info{model_version}` gauge=1 |
+| Docker images | Serving → Platform/QA | `infra/docker/Dockerfile.api` (context = repo root, serves on :8000) |
+| Compose services/ports | Platform → all | api:8000, redis:6379, kafka:9092 (internal kafka:29092), mlflow:5000, prometheus:9090, grafana:3000 |
+| Monitoring config paths | MLOps → Platform | `infra/prometheus/prometheus.yml`, `infra/prometheus/alerts.yml`, `infra/grafana/provisioning/{datasources,dashboards}/`, `infra/grafana/dashboards/*.json` |
+
+Venv: `.venv\Scripts\python.exe` (Windows). All extras pre-installed. Run tests: `.venv\Scripts\python.exe -m pytest`.
+
+## 6. Phases
+| # | Phase | Owner (see AGENTS.md) | Status |
+|---|---|---|---|
+| 0 | Plan, agent roles, repo scaffold | Lead | ✅ done |
+| 1 | Shared core: config, schemas, synthetic data, features, parity | Lead | ✅ done |
+| 2 | Training pipeline code (train/eval/tune/registry) | ML Agent | ✅ done |
+| 3 | Serving API + Dockerfile | Serving Agent | ✅ done |
+| 4 | Streaming (Kafka producer/consumer) + docker-compose stack | Platform Agent | ✅ done |
+| 5 | Monitoring (Evidently, Prometheus, Grafana) + Prefect retrain flow | MLOps Agent | ✅ done |
+| 6 | CI/CD, tests, k8s, load test | QA/DevOps Agent | ✅ done |
+| 6b | End-to-end pipeline test (tiny data) + git repo + Docker stack test | Integration Test Agent | ⏳ |
+| 7 | ~~USER CHECKPOINT~~ → user approved; synthetic dataset chosen as default | User | ✅ |
+| 10 | Project report: PROJECT_SUMMARY.md + Word document | Documentation Agent | ⏳ |
+| 8 | Train, evaluate, record real metrics | ML Agent + User | ⏳ |
+| 9 | End-to-end run, load test, screenshots, README + resume bullets | Lead | ⏳ |
+
+## 7. Rules for All Agents
+- Do **not** run model training, large downloads, or anything that takes > 2 min without
+  the user's approval. Write the code + unit tests on tiny data only.
+- Import shared types from `fraudshield.schemas` and features from `fraudshield.features`.
+  Do not redefine them. If a contract must change, note it in the Progress Log.
+- Every module gets tests in `tests/`. Keep tests fast (< 10 s total per module).
+- No secrets in code; use env vars via `fraudshield.config.Settings`.
+
+## 8. Open Questions for User
+- [ ] Dataset: synthetic only, PaySim (Kaggle, 6.3M rows), or IEEE-CIS (Kaggle, 590K rows)?
+- [ ] Deploy target for live demo: Render / HF Spaces / AWS free tier / local only?
+- [ ] GitHub repo name & whether to push.
+
+## 9. Progress Log
+- 2026-12-14 — Lead: plan + AGENTS.md written. Starting Phase 1.
+- 2026-12-14 — Lead: Phase 1 done. Synthetic generator (3 fraud patterns, drift knobs), loaders
+  (synthetic/PaySim/parquet), validation gate, shared FeatureComputer (22 features) with
+  in-memory + Redis state. **Parity test caught & fixed a real train/serve skew bug**
+  (pd.Timestamp `.value` mistaken for Enum). 10/10 core tests pass. Feature build ≈ 60k rows/s.
+  Model bundle + prediction-log contracts added. Launching agents for phases 2–6 in parallel.
+- 2026-12-14 — QA/DevOps: CI (lint/typecheck/test matrix), docker.yml (GHCR + Trivy), k8s
+  (Deployment/Service/HPA/PDB/Redis/kustomize), Locust load test, e2e smoke test (skips w/o server).
+  Flagged ruff issues across modules → Lead to fix at integration.
+- 2026-12-14 — Serving: FastAPI `/predict`, `/predict/batch`, `/health`, `/ready`, `/model-info`,
+  `/metrics`, `/admin/reload-model` (optional X-Admin-Token). Per-app Prometheus registry, JSONL
+  prediction log, per-user locking. In-process p99 = 2.6 ms (tiny LR model). 24 tests pass.
+  Open: confirm batch body format vs locustfile; compose must set MLFLOW_TRACKING_URI.
+- 2026-12-14 — MLOps: PSI drift (quantile bins, unseen bin, feature drifted if PSI > 0.2) +
+  optional Evidently HTML; `should_retrain` = drift share > 0.3 OR prediction-score PSI > 0.25.
+  Prefect `retrain_on_drift` flow (drift → train → promote → POST reload). Prometheus alerts
+  (APIDown, HighP99Latency, FraudRateSpike, NoTraffic) + 14-panel Grafana dashboard. 23 tests pass.
+  **Finding:** amount_shift=3 drifts only 4–5/22 features (ratio/flag features are scale-free) →
+  retrain is triggered by prediction-score PSI (~0.76), so drift checks should run on the
+  prediction log (which has fraud_probability), not raw features alone.
+- 2026-12-14 — ML: evaluate (PR-AUC, recall@1%FPR, $-optimal threshold, plots incl. SHAP),
+  Optuna LightGBM tuning, LR/LGBM/XGB with time split, MLflow nested runs + bundle + registry,
+  champion/challenger (re-scores champion on same test window, tolerance 0.002), Prefect
+  training_flow. 18 tests pass. No real training run.
+  Real-run command: `.venv\Scripts\python.exe -m fraudshield.training.train --dataset synthetic --n-users 5000 --days 60 --n-trials 30`
+- 2026-12-14 — Lead: MLflow 3.18 rejects `file:` stores → default tracking URI changed to
+  `sqlite:///<repo>/mlflow.db` (gitignored). MLflow 3 registers from `models:/m-...`; bundle
+  still resolved via `mv.run_id`.
+- 2026-12-14 — Platform: Kafka producer (keyed by user_id, rate/replay/rebase-time, labels kept
+  out of messages) + consumer (httpx retries, at-least-once, alerts topic), docker-compose (kafka
+  KRaft, kafka-init, redis, mlflow, api, consumer, producer[demo], prometheus, grafana),
+  Dockerfile.worker, Makefile + scripts/dev.ps1, .env.example (GRAFANA_ADMIN_PASSWORD required).
+  32 tests pass; `docker compose config -q` OK.
+- 2026-12-14 — Lead: repo-wide ruff fix + format (TxnType → StrEnum), all tests green.
+  **User approved Docker stack + real training and asked for fully autonomous completion.**
+  Real training started (synthetic, 5000 users × 60 days, 30 Optuna trials) → reports/training_run.log.
+  Integration Test Agent launched (git + lint + tiny e2e + docker stack + Locust).
+- 2026-12-14 — Lead: prompt.md written (best prompt per agent role, incl. lessons learned).
+- 2026-12-14 — User requested an Integration Test Agent (role 7) for full-pipeline + git testing;
+  launches after ML, Platform, MLOps agents finish.

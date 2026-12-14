@@ -1,0 +1,31 @@
+# Keep the build context small: images only need pyproject.toml, README.md and src/.
+.git
+.github
+.venv
+venv
+**/__pycache__
+**/*.py[cod]
+.pytest_cache
+.mypy_cache
+.ruff_cache
+.coverage
+htmlcov
+*.egg-info
+build
+dist
+
+# Data / experiment outputs (mounted or pulled from MLflow at runtime, never baked in)
+mlruns
+mlartifacts
+data
+artifacts
+*.parquet
+*.jsonl
+
+# Local config / secrets
+.env
+.env.*
+*.log
+.idea
+.vscode
+.claude
