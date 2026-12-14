@@ -237,6 +237,36 @@ def _score_champion_on(
         return info, None
 
 
+def _score_served_bundle(bundle_dir: Path, X: pd.DataFrame, y: pd.Series) -> float | None:
+    """Re-score the bundle currently SERVED from ``bundle_dir`` on the challenger's test window.
+
+    The registry champion is not always the model in production: a separate MLflow registry
+    (e.g. the docker-compose server) can be empty while ``./artifacts/model`` holds a strong
+    model. Without this check an empty registry promotes any challenger and overwrites it.
+    """
+    from sklearn.metrics import average_precision_score
+
+    if not (bundle_dir / "model.joblib").exists():
+        return None
+    try:
+        model, _ = load_bundle(bundle_dir)
+        return float(average_precision_score(y, model.predict_proba(X)[:, 1]))
+    except Exception as exc:  # different feature set / unreadable -> cannot compare fairly
+        logger.warning("could not re-score served bundle in %s (%s)", bundle_dir, exc)
+        return None
+
+
+def _promotion_baseline(
+    champ: dict[str, Any] | None, champ_pr: float | None, served_pr: float | None
+) -> float | None:
+    """The score a challenger must beat: the best of registry champion and served model."""
+    registry_pr = champ_pr if champ_pr is not None else (champ or {}).get("pr_auc")
+    scores = [
+        float(v) for v in (registry_pr, served_pr) if v is not None and not math.isnan(float(v))
+    ]
+    return max(scores) if scores else None
+
+
 # --------------------------------------------------------------------------- training
 
 
@@ -387,6 +417,22 @@ def train_evaluate_register(
         )
         if champ_pr is not None:
             mlflow.log_metric("champion_test_pr_auc_same_window", champ_pr)
+        served_pr = _score_served_bundle(artifacts_dir / "model", X_te, y_te)
+        if served_pr is not None:
+            mlflow.log_metric("served_model_test_pr_auc_same_window", served_pr)
+        champ_pr = _promotion_baseline(champ, champ_pr, served_pr)
+        n_test_pos = int(y_te.sum())
+        mlflow.log_metric("test_fraud_cases", n_test_pos)
+        if champ_pr is not None and n_test_pos < s.min_promotion_test_positives:
+            logger.warning(
+                "not promoting: only %d fraud cases in the test window (< %d) - too little "
+                "evidence to replace the current model (baseline PR-AUC %.4f)",
+                n_test_pos,
+                s.min_promotion_test_positives,
+                champ_pr,
+            )
+            mlflow.set_tag("promotion_blocked", "insufficient_test_positives")
+            promote = False
 
         bundle_tmp = Path(tempfile.mkdtemp(prefix="fraudshield_bundle_"))
         try:

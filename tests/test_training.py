@@ -236,6 +236,67 @@ def test_registration_passes_logged_model_id_for_remote_servers():
     assert calls[0]["model_id"] == "m-abc" and calls[0]["source"] == "models:/m-abc"
 
 
+def test_empty_registry_does_not_overwrite_stronger_served_model(trained, tmp_path, monkeypatch):
+    """Regression (docker incident): a separate, EMPTY registry must not let a weaker challenger
+    overwrite the model being served from artifacts/model."""
+    import shutil
+
+    from fraudshield.training import train as train_mod
+
+    artifacts = tmp_path / "artifacts"
+    shutil.copytree(Path(trained["result"]["bundle_dir"]), artifacts / "model")
+    before = (artifacts / "model" / "metadata.json").read_text()
+    # Pretend the served model is far better than any challenger on this window.
+    monkeypatch.setattr(train_mod, "_score_served_bundle", lambda *_: 0.999)
+
+    result = run_training_pipeline(
+        dataset="synthetic",
+        n_trials=0,
+        tracking_uri=f"sqlite:///{(tmp_path / 'fresh.db').as_posix()}",  # empty registry
+        artifacts_dir=artifacts,
+        **TINY,
+    )
+    assert result["promoted"] is False
+    assert (artifacts / "model" / "metadata.json").read_text() == before
+
+
+def test_small_test_window_cannot_replace_served_model(trained, tmp_path, monkeypatch):
+    """Regression (docker incident #2): a challenger trained on tiny data beat the served model
+    on its own noisy test window. With an existing model, too few test frauds block promotion."""
+    import shutil
+
+    from fraudshield.training import train as train_mod
+
+    artifacts = tmp_path / "artifacts"
+    shutil.copytree(Path(trained["result"]["bundle_dir"]), artifacts / "model")
+    before = (artifacts / "model" / "metadata.json").read_text()
+    monkeypatch.setattr(train_mod, "_score_served_bundle", lambda *_: 0.0)  # challenger "wins"
+    monkeypatch.setenv("FRAUDSHIELD_MIN_PROMOTION_TEST_POSITIVES", "100000")
+    train_mod.get_settings.cache_clear()
+    try:
+        result = run_training_pipeline(
+            dataset="synthetic",
+            n_trials=0,
+            tracking_uri=f"sqlite:///{(tmp_path / 'fresh.db').as_posix()}",
+            artifacts_dir=artifacts,
+            **TINY,
+        )
+    finally:
+        train_mod.get_settings.cache_clear()
+    assert result["promoted"] is False
+    assert (artifacts / "model" / "metadata.json").read_text() == before
+
+
+def test_promotion_baseline_takes_best_of_registry_and_served():
+    from fraudshield.training.train import _promotion_baseline
+
+    assert _promotion_baseline(None, None, None) is None
+    assert _promotion_baseline(None, None, 0.9) == 0.9  # empty registry, served model exists
+    assert _promotion_baseline({"pr_auc": 0.8}, None, 0.9) == 0.9
+    assert _promotion_baseline({"pr_auc": 0.8}, 0.95, 0.9) == 0.95
+    assert _promotion_baseline(None, None, float("nan")) is None
+
+
 def test_should_promote_rule():
     assert should_promote(0.5, None)
     assert should_promote(0.799, 0.80)

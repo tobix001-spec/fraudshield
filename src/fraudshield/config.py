@@ -46,6 +46,11 @@ class Settings(BaseSettings):
     # 22 features, also ">= 4") stopped triggering when the feature set grew to 27.
     drift_share_threshold: float = 0.12
 
+    # Champion/challenger evidence gate: a challenger may REPLACE an existing champion/served
+    # model only if its test window holds at least this many fraud cases (small windows make
+    # PR-AUC comparisons noise). A first-ever model is promoted regardless.
+    min_promotion_test_positives: int = 100
+
     random_seed: int = 42
 
 
